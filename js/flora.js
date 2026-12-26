@@ -1,0 +1,19 @@
+// 会长枝的树：真的树干、分枝，花一小簇一小簇开在枝头。所有树共用一个网格
+window.FLORA=(K,T,{bloom=0,fog='vec3(.95,.82,.86)',f0=20,f1=120,fk=.75,five=false}={})=>{
+ const{R,rnd,V,TAU,lerp,scene,U}=K,LF=[],TR=[],xa=V(1,0,0),qz=new T.Quaternion();
+ // 一小簇：三朵五瓣小花 / 或几片叶
+ const sp=(()=>{const p=[],q=[],tri=(a,b,c,s)=>{p.push(...a,...b,...c);q.push(...s)};
+  if(five){const fl=(cx,cy,cz,r,tl)=>{for(let i=0;i<5;i++){const a=i/5*TAU,k=.52,P=(u,o,h)=>[cx+Math.cos(a+o)*r*u,cy+h*r+Math.sin(a+o)*r*u*tl,cz+Math.sin(a+o)*r*u];tri(P(0,0,0),P(.95,-k,.22),P(.95,k,.22),[.72,1.06,.98])}};fl(.2,.05,.0,.42,.3);fl(.72,.16,.34,.36,-.5);fl(.66,-.08,-.36,.36,.6)}
+  else{const leaf=(x,a,l,w,up)=>{const d=[Math.cos(a),up,Math.sin(a)],n=[-Math.sin(a),0,Math.cos(a)],P=(u,v,h)=>[x+d[0]*l*u+n[0]*w*v,d[1]*l*u+h,d[2]*l*u+n[2]*w*v],A=P(0,0,0),B=P(.45,-1,.03),C_=P(1,0,-.05),D=P(.45,1,.03);tri(A,D,C_,[.6,.95,1.05]);tri(A,C_,B,[.6,1.05,.9])};for(let k=0;k<3;k++){leaf(k*.32,.95,.52-.06*k,.15,.12);leaf(k*.32+.1,-.95,.52-.06*k,.15,.12)}leaf(.85,0,.55,.15,.05)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('sh',new T.Float32BufferAttribute(q,1));return g})();
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:U.t},vertexShader:`attribute float sh;attribute vec4 lc;varying vec3 vc;varying float D;uniform float t;void main(){vec4 w=modelMatrix*(instanceMatrix*vec4(position,1.));w.y+=sin(t*1.1+w.x*1.7+w.z)*.02*position.x;w.x+=sin(t*.7+w.z*.4)*.03;vc=lc.rgb*sh;D=length(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`varying vec3 vc;varying float D;void main(){gl_FragColor=vec4(mix(vc,${fog},smoothstep(${f0.toFixed(1)},${f1.toFixed(1)},D)*${fk.toFixed(2)}),1.);}`});
+ const put=(p,d,s,c)=>{const q=new T.Quaternion().setFromUnitVectors(xa,d.clone().normalize());q.multiply(qz.setFromAxisAngle(xa,R(-.8,.8)));LF.push({p,q,s,c})};
+ // h 高度；lit/drk 亮面暗面颜色；sun 光的方向；den 密度；wide 树冠宽
+ const tree=(x,y,z,h,{lit,drk,sun=V(.3,.8,.5).normalize(),den=1,wide=.44,tk=1,size=.045,low=.26}={})=>{lit=[].concat(lit);const lod=h>0?1:1,b=V(x,y-.1,z),r0=(h*.032+.03)*tk,fork=y+h*low,lean=R(-.04,.04)*h,o=V(x+lean,fork,z+R(-.03,.03)*h),cen=V(x,y+h*.62,z);TR.push(K.tube(b,o,r0*1.25,r0*.92,h*.02,3));
+  const shade=(p,d)=>{const q=p.clone().sub(cen);q.x/=h*wide;q.z/=h*wide;q.y/=h*.42;const l=Math.max(0,Math.min(1,.5+.42*q.dot(sun)+.12*(q.length()-.8)+R(-.22,.22)));const c=new T.Color(drk).lerp(new T.Color(lit[Math.floor(rnd()*lit.length)]),l);return c.multiplyScalar(R(.94,1.08))};
+  const grow=(a,dir,L,r,g)=>{const m=a.clone().addScaledVector(dir,L*.55).add(V(0,g?-.02*L:0,0)),e=a.clone().addScaledVector(dir,L).add(V(0,(g?-.05:.06)*L,0));TR.push(K.tube(a,e,r,r*.55,L*.10,g>1?1:2));
+   if(g<2){const n=g?3:4;for(let i=0;i<n;i++){const u=lerp(.45,1,(i+.5)/n),q=a.clone().lerp(e,u),an=R(0,TAU),d=dir.clone().multiplyScalar(.75).add(V(Math.cos(an)*.75,R(-.12,.55),Math.sin(an)*.75)).normalize();grow(q,d,L*R(.48,.72),r*.5,g+1)}}
+   if(g){const n=Math.round((g>1?17:8)*den);for(let i=0;i<n;i++){const u=R(.15,1.12),q=a.clone().lerp(e,u),d=V(R(-1,1),R(-.5,1),R(-1,1)).normalize(),p=q.addScaledVector(d,L*R(.03,.30));put(p,d.add(V(0,.5,0)),h*size*R(.7,1.3)+.05,shade(p,d))}}};
+  const n=6;for(let i=0;i<n;i++){const a=i/n*TAU+R(-.3,.3),up=i%2?R(.35,.7):R(.9,1.6),d=V(Math.cos(a),up,Math.sin(a)).normalize(),L=h*(i%2?wide*.62:.36)*R(.88,1.12);grow(o.clone().add(V(0,(i%3)*h*.03,0)),d,L,r0*.55,0)}grow(o,V(R(-.1,.1),1,R(-.1,.1)).normalize(),h*.40,r0*.6,0)};
+ const done=(trunkMat)=>{if(TR.length)K.merge(TR,trunkMat);const N=LF.length,o=new T.InstancedMesh(sp,mat,N),lc=new Float32Array(N*4),d=new T.Object3D();LF.forEach((l,i)=>{d.position.copy(l.p);d.quaternion.copy(l.q);d.scale.setScalar(l.s);d.updateMatrix();o.setMatrixAt(i,d.matrix);lc.set([l.c.r,l.c.g,l.c.b,1],i*4)});o.geometry.setAttribute('lc',new T.InstancedBufferAttribute(lc,4));o.frustumCulled=false;scene.add(o);return o};
+ return{tree,put,done,LF,TR}};

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>一朵花一清华</title>
+<meta name="description" content="一朵花一清华：清华园七处地标的互动网页首页。七朵花悬空排成一个圆，可以左右拖动旋转；点一朵花，花瓣从右滑到左，就走进那个世界。七个世界都是可以第一视角走动、也能飞起来看的 3D 世界，有地标历史简介、换装衣柜，拍照时切换成第三人称。粉紫色花园背景，梦幻风格。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{--ink:#43265c;--soft:#6b4a86}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#d5dbe8;color:var(--ink);font:500 17px/1.6 "Noto Serif SC","Songti SC",SimSun,serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #8a4fb0;outline-offset:4px;border-radius:14px}
+.layer{position:fixed;inset:-5%;background:url(img/bg-wide.webp) center/cover;will-change:transform}
+.front{display:none}
+@media(max-aspect-ratio:3/4){.back{background-image:url(img/bg-tall.webp)}}
+</style></head><body>
+<style>
+#home{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#home.drag{cursor:grabbing}
+h1{position:absolute;left:0;right:0;top:0;text-align:center;font-weight:700;font-size:clamp(34px,5.4vw,78px);line-height:1.2;letter-spacing:.16em;text-indent:.16em;white-space:nowrap;text-shadow:0 0 24px #fff,0 0 60px #fff;pointer-events:none;z-index:1;
+  transform:translateY(calc(50vh - 60%));transition:transform 1.5s cubic-bezier(.6,0,.2,1)}
+.open h1{transform:translateY(4.5vh) scale(.72)}
+h1 span{display:inline-block;opacity:0;animation:ch 1.1s forwards;animation-delay:calc(var(--i)*.2s + .3s)}
+@keyframes ch{from{opacity:0;transform:translateY(22px);filter:blur(9px)}to{opacity:1;transform:none;filter:none}}
+.f{position:absolute;left:0;top:0;will-change:transform,opacity;-webkit-tap-highlight-color:transparent;transform-origin:50% 50%}
+.f::before{content:"";position:absolute;inset:-12% -10%;background:radial-gradient(closest-side,#fffafff2 30%,#fff5fc99 62%,#fff0);z-index:-1}
+.f::after{content:"";position:absolute;left:18%;right:18%;bottom:-13%;height:13%;background:radial-gradient(closest-side,#7d5aa055,#7d5aa000)}
+.f:focus-visible{outline:none}.f:focus-visible img{filter:brightness(1.05) drop-shadow(0 0 10px #fff)}
+.f img{display:block;width:100%;height:auto;pointer-events:none;animation:bob 6s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-1.7s)}
+@keyframes bob{from{transform:translateY(-1.6%)}to{transform:translateY(1.6%)}}
+#enter{position:absolute;left:50%;top:calc(50vh + clamp(44px,6.4vw,92px));transform:translateX(-50%);height:56px;padding:0 34px;border-radius:28px;background:#fffaffea;box-shadow:0 2px 18px #5a2f7430;font-size:20px;white-space:nowrap;z-index:2;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s}
+#enter.on{opacity:1;visibility:visible}#enter:hover{background:#fff}.open #enter{opacity:0;visibility:hidden;transition-duration:.3s}
+#cap{position:absolute;left:0;right:0;bottom:max(2.6vh,12px);z-index:320;display:flex;justify-content:center;align-items:center;gap:clamp(8px,2.4vw,34px);opacity:0;transition:opacity .8s 1.2s;pointer-events:none}
+.open #cap{opacity:1}.open #cap button{pointer-events:auto}
+#cap div{text-align:center;min-width:min(64vw,400px);transition:opacity .22s;text-shadow:0 0 12px #fff,0 0 26px #fff,0 0 40px #fff}
+#cap b{display:block;font-size:clamp(25px,2.7vw,36px);line-height:1.25;letter-spacing:.08em}
+@media(max-width:480px){#cap{gap:6px}#cap span{font-size:14px;white-space:nowrap}#cap .nav{width:44px;height:44px}}
+#cap .nav{width:48px;height:48px;border-radius:50%;background:#fffaffcc;display:grid;place-items:center;flex:none}
+#cap .nav:hover{background:#fff}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<div class="layer back" id="back"></div>
+<main id="home" aria-label="七朵花，左右拖动可以旋转">
+  <h1 id="title" aria-label="一朵花一清华"></h1>
+  <button id="enter">点一下，走进花园</button>
+  <div id="ring"></div>
+  <div class="bar" id="hbar"><span class="pill" id="seen" hidden></span><button class="pill" data-aud="m" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>音乐开</span></button><button class="pill" data-aud="s" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg><span>音效开</span></button></div>
+  <div id="cap">
+    <button class="nav" id="prev" aria-label="上一朵"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="name" aria-live="polite"><b></b><span></span></div>
+    <button class="nav" id="next" aria-label="下一朵"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</main>
+<div class="layer front" id="front"></div>
+<style>
+#world{position:fixed;inset:0;z-index:400;visibility:hidden;overflow:hidden;background:#e3c3dc}
+#world.on{visibility:visible}
+#view{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover}
+#stage{position:absolute;inset:0;touch-action:none;cursor:grab}#stage.grab{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+.d3 #view,.pic #stage,.pic .bar,.pic #how{display:none}
+.pill{background:#fffaffea;border-radius:26px;box-shadow:0 2px 14px #5a2f7426}
+#info{position:absolute;left:24px;top:22px;display:flex;gap:14px;align-items:center;padding:7px 26px 7px 7px;max-width:calc(100vw - 48px)}
+#info b{font-size:20px;display:block;line-height:1.3}#info span{font-size:14px;line-height:1.4;display:block;color:var(--soft)}
+#hbar{z-index:350;opacity:0;transition:opacity 1s}.open #hbar{opacity:1}#seen{height:48px;padding:0 20px;display:flex;align-items:center;font-size:16px}#seen[hidden]{display:none}
+#nextw{height:48px;border-radius:26px;padding:0 20px;font-size:16px;position:absolute;left:24px;top:96px;display:flex;align-items:center;gap:8px}#nextw svg{width:18px;height:18px}#nextw:hover{background:#fff}.photo #nextw{display:none}
+#home2{width:46px;height:46px;border-radius:50%;background:#7a4796;color:#fff;display:grid;place-items:center;flex:none}
+.bar{position:absolute;right:24px;top:22px;display:flex;gap:10px}
+.bar button,#cam button{height:48px;padding:0 20px;display:flex;align-items:center;gap:9px;font-size:16px}
+.bar button:hover,#cam .pill:hover{background:#fff}.bar svg,#cam svg{width:21px;height:21px}
+#move{position:absolute;right:24px;bottom:24px;display:flex;gap:10px;align-items:center}
+#move>button{height:48px;padding:0 20px;display:flex;align-items:center;gap:9px;font-size:16px}#move svg{width:22px;height:22px}#move>button[aria-pressed=true]{background:#7a4796;color:#fff}
+#move .seg{display:flex;padding:5px}#move .seg button{height:38px;padding:0 16px;border-radius:19px;font-size:15px}#move .seg button[aria-pressed=true]{background:#7a4796;color:#fff}#move .seg button:hover:not([aria-pressed=true]),#move>button:hover:not([aria-pressed=true]){background:#fff}
+.photo #move,.pic #move,.photo #mark,.pic #mark{display:none!important}
+#mark{position:absolute;left:0;top:0;height:46px;padding:0 20px 0 7px;display:none;align-items:center;gap:10px;font-size:16px;white-space:nowrap;will-change:transform;background:#fffaffd9}
+#mark i{width:33px;height:33px;border-radius:50%;background:#7a4796;color:#fff;display:grid;place-items:center;animation:pul 2.4s ease-out infinite}#mark svg{width:19px;height:19px}#mark:hover{background:#fff}
+@keyframes pul{from{box-shadow:0 0 0 0 #b98ad6cc}to{box-shadow:0 0 0 20px #b98ad600}}
+#hist{position:absolute;inset:0;display:none;place-items:center;z-index:6}#hist.on{display:grid}
+#card{position:relative;width:min(1120px,88vw);max-height:86vh;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(24px,3.6vw,56px);align-items:center;padding:clamp(18px,2vw,28px);border-radius:30px;color:#2b1a35;
+ background:linear-gradient(135deg,#ffffffa1,#f3e9fa8a);border:1.5px solid #ffffffb8;box-shadow:0 18px 60px #2a123c59,inset 0 1px 0 #ffffffcc;backdrop-filter:blur(7px) saturate(1.15);-webkit-backdrop-filter:blur(7px) saturate(1.15);animation:hin .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes hin{from{opacity:0;transform:translateY(26px)}}
+#card img{width:auto;height:auto;max-width:100%;max-height:min(66vh,600px);justify-self:center;border-radius:16px;border:4px solid #fffd;display:block}
+#card img.wait{width:100%;aspect-ratio:3/4;opacity:0}#card .no{font-size:15px;letter-spacing:.08em}#card h2{font-size:clamp(34px,3.7vw,52px);line-height:1.25;letter-spacing:.06em;margin:14px 0 14px}
+#card .t{font-weight:700;font-size:clamp(18px,1.6vw,22px);line-height:1.5;margin-bottom:22px}#card .p{font-size:clamp(17px,1.4vw,20px);line-height:1.95;text-align:justify;text-shadow:0 0 14px #fff,0 0 5px #fff9}#card>div{padding-right:clamp(6px,2vw,30px);text-shadow:0 0 14px #fff}
+#hx{position:absolute;right:18px;top:16px;width:46px;height:46px;border-radius:50%;background:#7a4796;color:#fff;display:grid;place-items:center}
+#wardrobe{position:fixed;inset:0;z-index:450;display:none;background:#3a2150b8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}#wardrobe.on{display:block}
+#how{position:absolute;left:24px;bottom:24px;padding:12px 24px;font-size:15px;line-height:1.75;white-space:nowrap;transition:opacity .8s;pointer-events:none}
+#how b{font-weight:700;color:#7a4796}#how.gone{opacity:0}
+#soon{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);padding:12px 26px;font-size:16px;white-space:nowrap}.d3 #soon{display:none}
+#cam{position:absolute;inset:0;pointer-events:none;visibility:hidden}.photo #cam{visibility:visible}.photo #how,.photo .bar{visibility:hidden}
+#cam>*{pointer-events:auto}
+#find{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80vw,152.7vh);aspect-ratio:1.909;pointer-events:none!important}
+#find i{position:absolute;width:34px;height:34px;border:3px solid #fff;filter:drop-shadow(0 0 3px #5a2f7488)}
+#find i:nth-child(1){left:0;top:0;border-width:3px 0 0 3px}#find i:nth-child(2){right:0;top:0;border-width:3px 3px 0 0}#find i:nth-child(3){left:0;bottom:0;border-width:0 0 3px 3px}#find i:nth-child(4){right:0;bottom:0;border-width:0 3px 3px 0}
+#side{position:absolute;right:24px;top:50%;transform:translateY(-50%);padding:14px 10px;display:grid;gap:4px;text-align:center}
+#side button{height:42px;border-radius:21px;padding:0 16px;justify-content:center}#side button[aria-pressed=true]{background:#7a4796;color:#fff}
+#side hr{border:0;border-top:1px solid #d8c3e4;margin:6px}
+#zoom{position:absolute;left:24px;top:50%;transform:translateY(-50%);padding:16px 0;width:48px;display:grid;justify-items:center;gap:8px;font-size:20px;line-height:1}
+#zoom input{writing-mode:vertical-lr;direction:rtl;height:170px;width:24px;accent-color:#7a4796}
+#foot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:18px;align-items:center}
+#shut{width:74px;height:74px!important;border-radius:50%;background:#7a4796;color:#fff;border:5px solid #fff;padding:0!important;justify-content:center;box-shadow:0 3px 18px #5a2f7455}#shut svg{width:30px;height:30px}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none!important}
+#shot{position:absolute;inset:0;background:#3a2150d9;display:none;place-content:center;justify-items:center;gap:20px;z-index:5}#shot.on{display:grid}
+#shot img{max-width:min(82vw,1200px);max-height:74vh;border-radius:14px;box-shadow:0 12px 50px #1a0a2a88}
+#shot div{display:flex;gap:14px}#shot button{height:50px;padding:0 28px;font-size:17px}#save{background:#7a4796;color:#fff}
+#wait{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:510;padding:14px 32px;font-size:20px;opacity:0;transition:opacity .3s;pointer-events:none}#wait.on{opacity:1}
+#sweep{position:fixed;inset:0;z-index:500;pointer-events:none;overflow:hidden;visibility:hidden}
+#sweep>div{position:absolute;top:0;height:100%;left:0;width:190vmax;will-change:transform}
+#sweep i{position:absolute;inset:-5% 26vmax;filter:blur(3vmax)}
+#sweep img{position:absolute;width:74vmax;filter:drop-shadow(0 1vmax 2vmax #4a2a6640)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+<section id="world" aria-label="世界"><img id="view" alt=""><div id="stage"></div>
+  <div id="info" class="pill"><button id="home2" aria-label="回到花环"><svg viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg></button><div><b></b><span></span></div></div>
+  <button class="pill" id="nextw"><span></span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6M20 12H4"/></svg></button>
+  <div class="bar"><button class="pill" id="hbtn"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.6V18c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.4c-3-.4-6 0-8 1.6zM12 6v13.6"/></svg>历史简介</button><button class="pill" id="dress"><svg viewBox="0 0 24 24"><path d="M9 4l-5 3 2 4 2-1v10h8V10l2 1 2-4-5-3c-.6 1.5-1.6 2-3 2s-2.4-.5-3-2z"/></svg>换装</button><button class="pill" data-aud="m" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>音乐开</span></button><button class="pill" data-aud="s" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg><span>音效开</span></button><button class="pill" id="photo"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>拍照</button></div>
+  <button id="mark" class="pill"><i><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.6V18c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.4c-3-.4-6 0-8 1.6zM12 6v13.6"/></svg></i><span></span></button>
+  <div id="move"><button class="pill" id="fly" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/></svg><span>起飞</span></button><div id="eye" class="pill seg" role="group" aria-label="视角"><button data-eye="1" aria-pressed="false">第一视角</button><button data-eye="3" aria-pressed="true">第三视角</button></div><div id="spd" class="pill seg" role="group" aria-label="速度"><button data-spd="0" aria-pressed="false">慢悠悠</button><button data-spd="1" aria-pressed="true">普通</button><button data-spd="2" aria-pressed="false">快速</button></div></div>
+  <div id="how" class="pill"><b>W A S D</b> 走路　<b>按住鼠标拖动</b> 或 <b>方向键</b> 抬头、低头、转身<br><b>空格</b> 起飞和上升　<b>Q</b> 下降　<b>F</b> 起飞／降落　<b>1 2 3</b> 换速度　<b>V</b> 换视角</div>
+  <div id="soon" class="pill">这个世界的 3D 版还在搭建，先看看风景</div>
+  <div id="cam"><div id="find"><i></i><i></i><i></i><i></i></div>
+    <div id="zoom" class="pill"><span>近</span><input type="range" id="z" min="1.7" max="7" step=".1" value="3.4" aria-label="镜头远近"><span>远</span></div>
+    <div id="side" class="pill"><button data-face="front" aria-pressed="true">正面</button><button data-face="left" aria-pressed="false">朝左</button><button data-face="right" aria-pressed="false">朝右</button><button data-face="back" aria-pressed="false">背影</button><hr><button data-who="girl" aria-pressed="true">女生</button><button data-who="boy" aria-pressed="false">男生</button><hr><button id="dress2">换装</button></div>
+    <div id="foot"><button class="pill" id="quit">退出拍照</button><button id="shut" aria-label="按下快门"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><span class="pill" style="padding:11px 20px;font-size:15px">拖动可以绕着主角转</span></div>
+    <div id="flash"></div></div>
+  <div id="hist"><article id="card" role="dialog" aria-labelledby="hn"><img alt=""><div><p class="no"></p><h2 id="hn"></h2><p class="t"></p><p class="p"></p></div><button id="hx" aria-label="关闭简介"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></article></div>
+  <div id="shot"><img alt="拍好的照片"><div><button class="pill" id="again">重拍</button><button class="pill" id="save">保存照片</button></div></div>
+</section>
+<div id="sweep"><div></div></div><div id="wait" class="pill">正在走进水木清华…</div>
+<script src="js/music.js"></script><script src="js/steps.js"></script>
+<script src="js/sound.js"></script>
+<script>
+{
+// 七朵花：id 是图片名，c 是这朵花花瓣的颜色，r 是原图的 高/宽（保持比例，不会变形）
+const F=[
+ {id:'smqh',n:'水木清华',t:'一池荷影，把园子的旧时光轻轻留住。',c:'#eadbe2',r:.7987},
+ {id:'qrp', n:'情人坡',  t:'把脚步放慢，让一片草坡收好青春。',c:'#d58fa6',r:.8656},
+ {id:'exm', n:'二校门',  t:'走过三重门洞，回望清华最初的模样。',c:'#f5bccb',r:.9625},
+ {id:'bg',  n:'北馆',    t:'喷泉声落下，书页里的世界正缓缓打开。',c:'#a9aac2',r:.6889},
+ {id:'qhxt',n:'清华学堂',t:'门楣上的四个字，写着一所大学的起点。',c:'#bcbedd',r:.774},
+ {id:'dlt', n:'大礼堂',  t:'穹顶之下，百年的声音仍有回响。',c:'#c3b9d8',r:.9114},
+ {id:'xqh', n:'新清华学堂',t:'登上台阶，走进清华新百年的一束灯光。',c:'#dcd3e0',r:.7807}];
+const $=s=>document.querySelector(s),home=$('#home'),ring=$('#ring'),N=F.length,STEP=Math.PI*2/N;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+$('#title').innerHTML=[...'一朵花一清华'].map((c,i)=>`<span aria-hidden="true" style="--i:${i}">${c}</span>`).join('');
+ring.innerHTML=F.map((f,i)=>`<button class="f" data-i="${i}" style="--i:${i}" aria-label="进入${f.n}"><img src="img/${f.id}.webp" alt="" draggable="false"></button>`).join('');
+const els=[...ring.children];
+let intro=false;   // 开场时为 true：这段时间只有开场动画可以转花环
+let W,H,Rx,Ry,cy,S,rot=.55,vel=0,target=null,grow=0,open=false,busy=false,drag=null,cur=-1,mx=0,my=0,px=0,py=0,zoom=0,zi=0,last=0,onSnap=null;
+
+function size(){
+  W=innerWidth;H=innerHeight;
+  const tall=W/H<.75;
+  S=Math.min(W*(tall?.42:.218),H*.40,430);            // 最前面那朵花的宽度
+  Rx=Math.min(W*.385,H*.80);Ry=H*(tall?.20:.2);cy=H*(tall?.46:.468);
+  els.forEach((e,i)=>{const k=Math.sqrt(.82/F[i].r);e.w=S*k;e.h=e.w*F[i].r;e.style.width=e.w+'px'});
+}
+const wrap=a=>{a%=Math.PI*2;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.PI:a};
+const nearest=()=>((Math.round(-rot/STEP)%N)+N)%N;
+function turnTo(i){target=rot+wrap(-i*STEP-rot);vel=0}
+
+function draw(){
+  els.forEach((e,i)=>{
+    const a=i*STEP+rot,d=(Math.cos(a)+1)/2;             // d：0 最远，1 最近
+    let s=lerp(.46,1,Math.pow(d,1.15))*grow,o=lerp(.72,1,Math.min(1,d*1.5))*Math.min(1,grow*1.6);
+    let x=W/2+Math.sin(a)*Rx*grow,y=cy+Math.cos(a)*Ry*grow+(1-d)*-H*.015;
+    x+=px*lerp(4,22,d);y+=py*lerp(2,12,d);
+    if(zoom){ if(i===zi){x=lerp(x,W/2,zoom);y=lerp(y,H*.5,zoom);s*=1+zoom*zoom*2.1}else o*=1-zoom }
+    e.style.transform=`translate3d(${x-e.w/2}px,${y-e.h/2}px,0) scale(${s})`;
+    e.style.opacity=o;e.style.zIndex=10+Math.round(d*200)+(zoom&&i===zi?400:0);
+  });
+  $('#back').style.transform=`translate3d(${-px*10+Math.sin(rot)*W*.018}px,${-py*8}px,0) scale(${1+zoom*.12})`;
+  $('#front').style.transform=`translate3d(${px*26-Math.sin(rot)*W*.03}px,${py*18}px,0) scale(${1+zoom*.5})`;
+  $('#front').style.opacity=1-zoom;
+}
+function label(){
+  const n=intro?0:nearest();if(n===cur)return;if(cur>=0)SND.flower(n);cur=n;const c=$('#name');c.style.opacity=0;
+  setTimeout(()=>{c.querySelector('b').textContent=F[cur].n;c.querySelector('span').textContent=F[cur].t;c.style.opacity=1},180);
+}
+function tick(t){
+  const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+  px+=(mx-px)*Math.min(1,dt*4);py+=(my-py)*Math.min(1,dt*4);
+  if(!drag){
+    if(target!==null){rot+=(target-rot)*(1-Math.exp(-dt*6.5));if(Math.abs(target-rot)<.004){rot=target;target=null;if(onSnap){const f=onSnap;onSnap=null;f()}}}
+    else if(Math.abs(vel)>.35){rot+=vel*dt;vel*=Math.exp(-dt*2.6)}
+    else if(open&&!busy&&!intro){vel=0;const n=nearest();if(Math.abs(wrap(-n*STEP-rot))>.004)turnTo(n)}
+  }
+  if(open)label();
+  if(!$('#world').classList.contains('on')||zoom<1)draw();
+  requestAnimationFrame(tick);
+}
+const anim=(ms,f)=>new Promise(r=>{ms=calm?1:ms;const s=performance.now();(function g(n){const t=Math.min(1,Math.max(0,(n-s)/ms));f(t);t<1?requestAnimationFrame(g):r()})(s)});
+
+// 开场：一句话先出现，再升到上面，七朵花从中间绽开
+function begin(){
+  if(open)return;open=true;intro=true;home.classList.add('open');
+  const r0=rot;target=null;vel=0;
+  // 按每一帧走过的时间推进，电脑卡一下也只会慢一点，不会跳
+  let k=0,l=performance.now();const ms=calm?1:2200;
+  (function g(n){k=Math.min(1,k+Math.max(0,Math.min(calm?99:34,n-l))/ms);l=n;grow=1-Math.pow(1-k,3);
+    if(intro)rot=r0*Math.pow(1-k,3);                  // 轻轻转半步，正好停在第一朵：水木清华
+    if(k<1)return requestAnimationFrame(g);
+    intro=false;setTimeout(lib,1200)})(l);            // 开场放完再加载 3D 程序，不抢它的流畅
+}
+// 七朵花的图先准备好再绽开，最多多等 3 秒
+// 浏览器规定：没点过网页不准出声。能直接出声就自己开场；不能就请人点一下，一点音乐就响、花就开
+const wait0=new Promise(r=>setTimeout(r,calm?600:3000)),pics=Promise.all([...ring.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+const hum=()=>{SND.start();if(!$('#world').classList.contains('on')&&!busy)SND.music('home')};
+hum();setTimeout(()=>{if(!open&&!SND.live&&SND.musicOn)$('#enter').classList.add('on')},calm?100:1900);
+wait0.then(()=>Promise.race([pics,new Promise(r=>setTimeout(r,3000))])).then(()=>{if(SND.live||!SND.musicOn)begin()});
+$('#enter').onclick=()=>{hum();begin()};
+for(const k of['pointerdown','pointerup','keydown','click'])addEventListener(k,()=>{if(!SND.live)hum()},true);   // 第一次点或按键，音乐就响
+
+// 拖动：往左拉，圆往左转；往右拉，圆往右转
+home.addEventListener('pointerdown',e=>{
+  if(!open){hum();begin();return}
+  if(busy||e.target.closest('.nav,.bar')||e.button)return;
+  intro=false;
+  drag={x:e.clientX,x0:e.clientX,t:performance.now(),f:e.target.closest('.f'),moved:false};target=null;onSnap=null;vel=0;SND.start();SND.music('home');home.setPointerCapture(e.pointerId);
+});
+addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1}
+  if(!drag)return;
+  if(Math.abs(e.clientX-drag.x0)>6){drag.moved=true;home.classList.add('drag')}
+  if(!drag.moved)return;
+  const n=performance.now(),dx=(e.clientX-drag.x)/Rx*1.05;rot+=dx;
+  vel=lerp(vel,dx/Math.max(.008,(n-drag.t)/1000),.35);drag.x=e.clientX;drag.t=n;
+});
+function up(){
+  if(!drag)return;const d=drag;drag=null;home.classList.remove('drag');
+  if(d.moved){if(performance.now()-d.t>90)vel=0;vel=Math.max(-7,Math.min(7,vel));return}
+  if(d.f)pick(+d.f.dataset.i);
+}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ring.addEventListener('click',e=>{if(e.detail===0){const f=e.target.closest('.f');if(f&&open)pick(+f.dataset.i)}});
+const go=d=>{if(open&&!busy)intro=false,turnTo(((cur+d)%N+N)%N)};
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+addEventListener('keydown',e=>{
+  if($('#world').classList.contains('on')){if(e.key==='Escape'){if(wd&&wd.host.classList.contains('on'))wd.key(e);else if($('#hist').classList.contains('on'))hist(false);else if($('#shot').classList.contains('on'))$('#shot').classList.remove('on');else if(WD.classList.contains('photo'))photo(false);else leave()}return}
+  if(!open){if(e.key==='Tab')return;hum();begin();return}
+  if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);
+});
+let wheel=0;addEventListener('wheel',e=>{if(!open||busy||WD.classList.contains('on'))return;const n=performance.now();if(n-wheel<380)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<8)return;wheel=n;go(d>0?1:-1)},{passive:true});
+
+function pick(i){if(busy)return;hload(F[i].id);intro=false;onSnap=null;turnTo(i);enter(i)}   // 点一次就进：花一边转到前面，花瓣一边滑过来
+
+// 花瓣幕布：用这朵花自己的花瓣
+function petals(f){
+  let h=`<i style="background:${f.c}"></i>`;
+  const rows=[[-6,-68],[30,-112],[64,-76]];
+  for(let c=0;c<8;c++)rows.forEach(([y,a],r)=>{h+=`<img alt="" src="img/petal-${f.id}.webp" style="left:${c*17-6+(r%2)*8}vmax;top:calc(${y}vh - 8vmax);rotate:${a+((c*37+r*17)%24)-12}deg;z-index:${(c*5+r*3)%7}">`});
+  $('#sweep>div').innerHTML=h;
+}
+async function sweep(f,dir,mid,hold){
+  petals(f);const s=$('#sweep'),b=s.firstElementChild,vm=Math.max(innerWidth,innerHeight)/100,w=190*vm;
+  await Promise.all([...b.querySelectorAll('img')].slice(0,1).map(i=>i.decode().catch(()=>{})));
+  s.style.visibility='visible';
+  const from=dir<0?innerWidth+12*vm:-w-12*vm,to=dir<0?-w-12*vm:innerWidth+12*vm;
+  const at=k=>b.style.transform=`translate3d(${lerp(from,to,k)}px,0,0)`;
+  SND.petals();await anim(1150,t=>at(.5*Math.pow(t,1.5)));          // 花瓣盖住画面
+  if(hold)await hold();                                              // 趁盖住的时候搭好 3D 世界
+  mid();await anim(1150,t=>at(1-.5*Math.pow(1-t,1.5)));              // 花瓣滑走
+  s.style.visibility='hidden';b.innerHTML='';
+}
+// 3D 世界的程序只在需要时加载
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.body.append(s)});
+const once={},get=s=>once[s]||(once[s]=load(`js/${s}.js`));
+const lib=async()=>{for(const s of['three-lib','data','engine','kit','look'])await get(s)};
+const need=async id=>{await lib();await get(id);for(const s of WORLDS[id].need||[])await get(s)};   // 每个世界的文件点到才下载
+const WD=$('#world'),stage=$('#stage'),D3={smqh:1,qrp:1,exm:1,bg:1,qhxt:1,dlt:1,xqh:1};
+// 地标简介：文字和照片来自 5 号的「宋体雾玻璃」
+const HIST={
+ smqh:'水木清华的名字，取自东晋谢混笔下的“水木湛清华”。这里原是清华园的园林胜景，廊檐临水，垂柳拂岸，夏日荷叶铺满池面。校园日渐生长，这一角仍保留着旧园的安静。站在匾额下看倒影，眼前的读书校园，也连着更早的园林岁月。',
+ bg:'北馆又名李文正馆，由李文正先生捐资建设，关肇邺院士领衔设计，于2016年年初落成。它与图书馆原有馆舍连成整体，为读者增添了藏书与阅读空间。走过喷泉旁的树影，带着问题进馆，再抱着新发现离开，校园里的求知故事便又续写了一页。',
+ exm:'二校门曾是清华最早的主校门，1911年开学前已经落成。后来校园扩展，西校门成为新的主入口，老校门便有了“二校门”的称呼。如今所见的校门于1991年重建。白色门洞框住树影与远处的礼堂，也把一代代学子初入清华的记忆留在同一个画面里。',
+ dlt:'1921年建成的大礼堂，是清华早期校园的重要建筑。红砖墙、白色柱廊与圆形穹顶，共同构成草坪尽头熟悉的轮廓。一代代师生在这里参加集会，聆听演讲，也走进音乐与艺术。沿中轴慢慢靠近台阶，抬头看见的穹顶，曾经也映在许多前辈的眼中。',
+ qhxt:'1911年，清华学堂正式开学，这座早期教学楼也成为校园的起点之一。灰砖、红瓦与白色装饰，留下鲜明的建筑轮廓，门楣上的“清华学堂”至今醒目。百余年间，学校不断发展，老楼仍与教学相连。走近门口，仿佛能把今天的课堂与最初的读书声接在一起。',
+ qrp:'情人坡的故事，更多写在清华人的日常里。坡地起伏，树影随季节移动，读书的人在草地上坐下，散步的人沿小径经过。春天的新绿与秋天的金黄，为同一处风景换上不同颜色。那些课后的闲谈、安静的独处与偶然的合影，渐渐汇成了校园里温柔的共同记忆。',
+ xqh:'新清华学堂在清华百年校庆期间建成，2011年4月落成，2012年4月启用。它由校友捐资兴建，李道增院士主持设计，是校园重要的文化艺术场所。弧形外墙围合着舞台与观众席，夜幕降下时，音乐和戏剧在这里开场，年轻的目光也在灯光里相遇。'};
+const NO=['smqh','bg','exm','dlt','qhxt','qrp','xqh'],MARK={smqh:[9,3.2,-14],exm:[7,3.2,3],bg:[6.4,3.4,4],qhxt:[6.5,3.6,6],dlt:[9.6,4,27],qrp:[3.5,3.6,3],xqh:[9.5,3.4,22]};
+const mk=$('#mark');let near=false,warm=0;
+function onmark(x,y,vis,d){mk.style.display=vis&&!busy?'flex':'none';if(vis){const s=Math.max(.86,Math.min(1.08,1.25-d*.013));mk.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`}}
+function onfly(on){const b=$('#fly');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'降落':'起飞'}
+const speed=n=>{W3.S.spd=n;document.querySelectorAll('[data-spd]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spd===n))};
+let eyeOn=3;try{eyeOn=+localStorage.getItem('yihua-eye')||3}catch(e){}
+const eye=n=>{eyeOn=n;W3.view(n===3);press('eye',String(n));try{localStorage.setItem('yihua-eye',n)}catch(e){}if(n===3)closet()};
+$('#eye').onclick=e=>{const b=e.target.closest('button');if(b){eye(+b.dataset.eye);b.blur()}};
+$('#spd').onclick=e=>{const b=e.target.closest('button');if(b){speed(+b.dataset.spd);b.blur()}};
+$('#fly').onclick=()=>{W3.fly(!W3.S.fly||!!W3.S.land);$('#fly').blur()};
+// 简介照片：先载好再用；没载好时留淡色底，绝不留着上一个地标的照片
+const HP={},hload=id=>HP[id]||(HP[id]=(()=>{const m=new Image();m.fetchPriority='high';m.src=`img/h-${id}.webp`;m.ok=m.decode().then(()=>m.rdy=true,()=>{delete HP[id]});return m})());
+function hpic(f,c){const o=c.querySelector('img'),m=hload(f.id);if(o===m)return;m.alt=f.n+'的实景照片';m.classList.toggle('wait',!m.rdy);m.ok.then(()=>m.classList.remove('wait'));o.replaceWith(m)}
+function hist(on){const f=F[zi],c=$('#card');if(on){hpic(f,c);c.querySelector('.no').textContent=`0${NO.indexOf(f.id)+1} / 七境旧影`;c.querySelector('h2').textContent=f.n;c.querySelector('.t').textContent=f.t;c.querySelector('.p').textContent=HIST[f.id];SND.chime()}
+ $('#hist').classList.toggle('on',on);$('#how').style.visibility=on?'hidden':'';W3.pause=on;document.activeElement.blur();if(on)$('#hx').focus({preventScroll:true})}
+setTimeout(async()=>{for(const f of F){await hload(f.id).ok}},6000);
+mk.onclick=$('#hbtn').onclick=()=>hist(true);$('#hx').onclick=()=>hist(false);$('#hist').onclick=e=>{if(e.target.id==='hist')hist(false)};
+// 换装：第一次用到时才下载衣柜
+let wd=null;const closet=async()=>{if(!wd){await get('wardrobe-pics');await get('wardrobe');await get('char3d');wd=await WARDROBE;W3.PH.who=wd.boy?'boy':'girl';press('who',W3.PH.who);await redress()}return wd};
+let suit='',making=Promise.resolve();const redress=()=>making=making.then(async()=>{const k=JSON.stringify([wd.boy,wd.worn]);if(k===suit)return;suit=k;W3.char(CHAR3D.build(await wd.layers(wd.boy)))}).catch(e=>console.error(e));      // 按现在的穿搭做一个 3D 小人
+const hero=async()=>{if(eyeOn===3)await Promise.race([closet().then(()=>making).catch(e=>console.error(e)),new Promise(r=>setTimeout(r,9000))])};
+async function dress(){const w=$('#wait');w.textContent='正在打开衣柜…';const tm=setTimeout(()=>w.classList.add('on'),150);W3.pause=true;
+ try{const c=await closet();SND.chime();c.open(async()=>{W3.pause=false;W3.PH.who=c.boy?'boy':'girl';press('who',W3.PH.who);await redress()})}catch(e){console.error(e);W3.pause=false}
+ clearTimeout(tm);w.classList.remove('on');document.activeElement.blur()}
+$('#dress').onclick=$('#dress2').onclick=dress;
+addEventListener('keydown',e=>{if(!WD.classList.contains('on')||!WD.classList.contains('d3')||W3.pause||busy||WD.classList.contains('photo'))return;if(/^Digit[123]$/.test(e.code))speed(+e.code.slice(5)-1);if(e.code==='KeyF'&&!e.repeat)$('#fly').onclick();if(e.code==='KeyV'&&!e.repeat)eye(eyeOn===3?1:3)});
+// 走过几个世界了
+let seen=[];try{seen=JSON.parse(localStorage.getItem('yihua-seen')||'[]')}catch(e){}
+const count=()=>{const n=F.filter(f=>seen.includes(f.id)).length,e=$('#seen');e.hidden=!n;e.textContent=n<N?`走过 ${n} / ${N} 个世界`:'七个世界都走过了'};count();
+function saw(id){if(!seen.includes(id)){seen.push(id);try{localStorage.setItem('yihua-seen',JSON.stringify(seen))}catch(e){}}count()}
+function names(i){const f=F[i];$('#info b').textContent=f.n;$('#info span').textContent=f.t;$('#nextw span').textContent='去'+F[(i+1)%N].n;mk.querySelector('span').textContent='点开看'+f.n+'的历史'}
+// 直接去下一个世界，不用先退回花环
+async function hop(){if(busy)return;const i=(zi+1)%N,f=F[i];busy=true;mk.style.display='none';const ready=need(f.id);
+ await sweep(f,-1,()=>{SND.ambience(WORLDS[f.id].cache.amb);SND.chime();SND.music(f.id);saw(f.id)},async()=>{SND.quiet();W3.close();onfly(false);zi=i;names(i);rot=-i*STEP;target=null;const w=$('#wait');w.textContent=`正在走进${f.n}…`;w.classList.add('on');
+  try{await ready;await new Promise(r=>setTimeout(r,120));await hero();await W3.open(stage,WORLDS[f.id],{onzoom:v=>$('#z').value=v,mark:MARK[f.id],onmark,onfly});W3.view(eyeOn===3)}catch(e){console.error(e)}w.classList.remove('on')});
+ busy=false}
+$('#nextw').onclick=()=>{$('#nextw').blur();hop()};
+async function enter(i){
+  busy=true;zi=i;const f=F[i],d3=D3[f.id];SND.start();
+  WD.classList.toggle('d3',!!d3);WD.classList.toggle('pic',!d3);
+  if(!d3){$('#view').src=`img/w-${f.id}.webp`;$('#view').alt=f.n+'的世界'}
+  names(i);
+  const ready=d3?need(f.id):$('#view').decode().catch(()=>{});
+  $('#cap').style.opacity=0;$('#cap').style.transitionDelay='0s';
+  const z=anim(900,t=>{zoom=t*t*(3-2*t)});
+  await new Promise(r=>setTimeout(r,calm?0:140));
+  let bad=false;
+  const s=sweep(f,-1,()=>{WD.classList.add('on');if(d3&&!bad){SND.ambience(WORLDS[f.id].cache.amb);SND.chime()}SND.music(f.id);saw(f.id)},async()=>{
+    const w=$('#wait');w.textContent=`正在走进${f.n}…`;const tm=setTimeout(()=>w.classList.add('on'),60);
+    try{await ready;if(d3){await new Promise(r=>setTimeout(r,120));await hero();await W3.open(stage,WORLDS[f.id],{onzoom:v=>$('#z').value=v,mark:MARK[f.id],onmark,onfly});W3.view(eyeOn===3)}}
+    catch(e){console.error(e);bad=true;WD.classList.replace('d3','pic');$('#view').src=`img/w-${f.id}.webp`;$('#soon').textContent='这台电脑的浏览器打不开 3D，请用新版 Chrome 试试'}
+    clearTimeout(tm);w.classList.remove('on')});
+  await z;await s;$('#how').classList.remove('gone');busy=false;clearTimeout(warm);if(d3&&!bad)warm=setTimeout(closet,2500);
+}
+async function leave(){
+  if(busy)return;busy=true;if(WD.classList.contains('photo'))photo(false);SND.quiet();SND.music('home');
+  await sweep(F[zi],1,()=>{if(WD.classList.contains('d3'))W3.close();onfly(false);mk.style.display='none';WD.classList.remove('on');zoom=.999;anim(1100,t=>{zoom=(1-ease(t))*.999})});
+  zoom=0;$('#cap').style.opacity='';busy=false;els[zi].focus({preventScroll:true});
+}
+$('#home2').onclick=leave;
+let walked=0;addEventListener('keydown',e=>{if(WD.classList.contains('on')&&/^(Key[WASD]|Arrow|Space)/.test(e.code)&&++walked>40)$('#how').classList.add('gone')});
+// 声音
+const aud=()=>document.querySelectorAll('[data-aud]').forEach(b=>{const m=b.dataset.aud==='m',on=m?SND.musicOn:sOn;b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=(m?'音乐':'音效')+(on?'开':'关');b.querySelector('svg').style.opacity=on?1:.4});let sOn=true;
+document.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>{SND.start();if(b.dataset.aud==='m')SND.toggleMusic();else sOn=SND.toggle();aud();b.blur()});aud();
+// 拍照：只有这时才是第三人称
+async function photo(on){if(on){if(WD.classList.contains('photo'))return;const w=$('#wait'),tm=setTimeout(()=>{w.textContent='主角正在走过来…';w.classList.add('on')},120);await closet();await making;await redress();clearTimeout(tm);w.classList.remove('on')}W3.photo(on);WD.classList.toggle('photo',on);if(on){$('#z').value=W3.PH.dist;press('face','front')}document.activeElement.blur()}
+const press=(k,v)=>document.querySelectorAll(`[data-${k}]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));
+$('#photo').onclick=()=>photo(true);$('#quit').onclick=()=>photo(false);
+$('#z').oninput=e=>W3.PH.dist=+e.target.value;
+$('#side').onclick=e=>{const b=e.target.closest('button');if(!b||b.id)return;const k=b.dataset.face?'face':'who';if(k==='face')W3.face(b.dataset.face);else W3.PH.who=b.dataset.who;press(k,b.dataset[k]);if(k==='who'&&wd){wd.boy=b.dataset.who==='boy';redress()}};
+let pic=null;const frame=new Image();
+$('#shut').onclick=async()=>{
+  if(frame.alt!==F[zi].id){frame.alt=F[zi].id;frame.src=PIC['frame_'+F[zi].id];await frame.decode()}
+  SND.shutter();$('#flash').animate([{opacity:.95},{opacity:0}],{duration:420});
+  const c=W3.shoot(frame),g=c.getContext('2d'),d=new Date();g.fillStyle='#fcf8f1';g.fillRect(1670,1112,140,36);
+  g.fillStyle='#8a7598';g.font='500 21px "Noto Serif SC",SimSun,serif';g.textAlign='right';g.textBaseline='middle';g.fillText(`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`,1803,1130);
+  pic=await new Promise(r=>c.toBlob(r,'image/png'));$('#shot img').src=URL.createObjectURL(pic);setTimeout(()=>$('#shot').classList.add('on'),260);
+};
+$('#again').onclick=()=>$('#shot').classList.remove('on');
+$('#save').onclick=async()=>{const name=`一朵花一清华_${F[zi].n}_${Date.now()%100000}.png`;let d=null;try{d=window.claude&&await window.claude.use('downloads')}catch(e){}
+  if(d)await d.save({filename:name,data:pic}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(pic);a.download=name;a.click()}};
+addEventListener('resize',size);size();draw();requestAnimationFrame(tick);
+}
+</script>
+</body></html>
