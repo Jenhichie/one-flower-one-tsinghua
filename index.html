@@ -103,6 +103,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #shot{position:absolute;inset:0;background:#3a2150d9;display:none;place-content:center;justify-items:center;gap:20px;z-index:5}#shot.on{display:grid}
 #shot img{max-width:min(82vw,1200px);max-height:74vh;border-radius:14px;box-shadow:0 12px 50px #1a0a2a88}
 #shot div{display:flex;gap:14px}#shot button{height:50px;padding:0 28px;font-size:17px}#save{background:#7a4796;color:#fff}
+#soft{position:fixed;left:50%;top:88px;transform:translateX(-50%);z-index:520;padding:14px 26px;font-size:16px;max-width:92vw;white-space:normal}
 #wait{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:510;padding:14px 32px;font-size:20px;opacity:0;transition:opacity .3s;pointer-events:none}#wait.on{opacity:1}
 #sweep{position:fixed;inset:0;z-index:500;pointer-events:none;overflow:hidden;visibility:hidden}
 #sweep>div{position:absolute;top:0;height:100%;left:0;width:190vmax;will-change:transform}
@@ -209,7 +210,8 @@ const wait0=new Promise(r=>setTimeout(r,calm?600:3000)),pics=Promise.all([...rin
 const hum=()=>{SND.start();if(!$('#world').classList.contains('on')&&!busy)SND.music('home')};
 hum();setTimeout(()=>{if(!open&&!SND.live&&SND.musicOn)$('#enter').classList.add('on')},calm?100:1900);
 wait0.then(()=>Promise.race([pics,new Promise(r=>setTimeout(r,3000))])).then(()=>{if(SND.live||!SND.musicOn)begin()});
-$('#enter').onclick=()=>{hum();begin()};
+$('#enter').onclick=async()=>{hum();const b=$('#enter');if(b.disabled)return;b.disabled=true;const t=setTimeout(()=>b.textContent='花正在路上…',350);await Promise.race([pics,new Promise(r=>setTimeout(r,12000))]);clearTimeout(t);begin()};
+{let k=null;try{k=sessionStorage.getItem('yihua-back');sessionStorage.removeItem('yihua-back')}catch(e){}const i=k?F.findIndex(f=>f.id===k):-1;if(i>=0)setTimeout(()=>{if(!open)begin();setTimeout(()=>pick(i),2600)},700)}
 for(const k of['pointerdown','pointerup','keydown','click'])addEventListener(k,()=>{if(!SND.live)hum()},true);   // 第一次点或按键，音乐就响
 
 // 拖动：往左拉，圆往左转；往右拉，圆往右转
@@ -264,13 +266,15 @@ async function sweep(f,dir,mid,hold){
   s.style.visibility='hidden';b.innerHTML='';
 }
 // 3D 世界的程序只在需要时加载
-const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.async=false;s.src=src;s.onload=ok;s.onerror=no;document.body.append(s)});
-const once={},get=s=>once[s]||(once[s]=load(`js/${s}.js`));
-const lib=()=>Promise.all(['three-lib','data','engine','kit','look'].map(get));
+const load1=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.async=false;s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(Object.assign(new Error('下载失败 '+src),{net:true}))};document.body.append(s)});
+// 网络断了一下就自动再试，最多 5 次；实在不行也不记住失败，下次点还能重来
+const load=async src=>{for(let k=0;;k++){try{return await load1(k?`${src}?r=${k}`:src)}catch(e){if(k>3)throw e;await new Promise(r=>setTimeout(r,[300,900,2000,4000][k]))}}};
+const once={},get=s=>once[s]||(once[s]=load(`js/${s}.js`).catch(e=>{delete once[s];throw e}));
+const lib=async()=>{await get('three-lib');await Promise.all(['engine','kit','look'].map(get))};
 const need=async id=>{await lib();await get(id);await Promise.all((WORLDS[id].need||[]).map(get))};   // 每个世界的文件点到才下载
 // 悄悄提前下载：先衣柜，再按顺序下载七个世界；一次两个，不抢正在用的
-const FILES=['wardrobe-pics','wardrobe','char3d','smqh','qrp','exm','exm-hall','hallkit','flora','bg','bg-hall','qhxt','qhxt-hall','dlt','dlt-hall','dlt-animals','xqh'];let ahead=false;
-const prefetch=()=>{if(ahead||location.protocol==='file:')return;ahead=true;const q=FILES.slice(),run=async()=>{while(q.length){const s=q.shift();if(!once[s])await fetch(`js/${s}.js`,{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{})}};run();run()};
+const FILES=['smqh','qrp','char3d','wardrobe','wardrobe-pics','exm','exm-hall','hallkit','flora','bg','bg-hall','qhxt','qhxt-hall','qhxt-sky','dlt','dlt-hall','dlt-animals','xqh','data'];let ahead=false;
+const prefetch=()=>{if(ahead||location.protocol==='file:')return;ahead=true;const q=FILES.slice(),run=async()=>{while(q.length){while(busy)await new Promise(r=>setTimeout(r,500));const s=q.shift();if(!once[s])await fetch(`js/${s}.js`,{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{})}for(const f of F)await hload(f.id).ok};run()};
 const WD=$('#world'),stage=$('#stage'),D3={smqh:1,qrp:1,exm:1,bg:1,qhxt:1,dlt:1,xqh:1};
 // 地标简介：文字和照片来自 5 号的「宋体雾玻璃」
 const HIST={
@@ -296,7 +300,6 @@ const HP={},hload=id=>HP[id]||(HP[id]=(()=>{const m=new Image();m.fetchPriority=
 function hpic(f,c){const o=c.querySelector('img'),m=hload(f.id);if(o===m)return;m.alt=f.n+'的实景照片';m.classList.toggle('wait',!m.rdy);m.ok.then(()=>m.classList.remove('wait'));o.replaceWith(m)}
 function hist(on){const f=F[zi],c=$('#card');if(on){hpic(f,c);c.querySelector('.no').textContent=`0${NO.indexOf(f.id)+1} / 七境旧影`;c.querySelector('h2').textContent=f.n;c.querySelector('.t').textContent=f.t;c.querySelector('.p').textContent=HIST[f.id];SND.chime()}
  $('#hist').classList.toggle('on',on);$('#how').style.visibility=on?'hidden':'';W3.pause=on;document.activeElement.blur();if(on)$('#hx').focus({preventScroll:true})}
-setTimeout(async()=>{for(const f of F){await hload(f.id).ok}},6000);
 mk.onclick=$('#hbtn').onclick=()=>hist(true);$('#hx').onclick=()=>hist(false);$('#hist').onclick=e=>{if(e.target.id==='hist')hist(false)};
 // 换装：第一次用到时才下载衣柜
 let wd=null;const closet=async()=>{if(!wd){await get('wardrobe-pics');await get('wardrobe');await get('char3d');wd=await WARDROBE;W3.PH.who=wd.boy?'boy':'girl';press('who',W3.PH.who);await redress()}return wd};
@@ -313,11 +316,17 @@ const count=()=>{const n=F.filter(f=>seen.includes(f.id)).length,e=$('#seen');e.
 function saw(id){if(!seen.includes(id)){seen.push(id);try{localStorage.setItem('yihua-seen',JSON.stringify(seen))}catch(e){}}count()}
 function names(i){const f=F[i];$('#info b').textContent=f.n;$('#info span').textContent=f.t;$('#nextw span').textContent='去'+F[(i+1)%N].n;mk.querySelector('span').textContent='点开看'+f.n+'的历史'}
 // 直接去下一个世界，不用先退回花环
-async function hop(){if(busy)return;const i=(zi+1)%N,f=F[i];busy=true;mk.style.display='none';const ready=need(f.id);
+async function hop(j){if(busy)return;if(!WD.classList.contains('d3')){WD.classList.replace('pic','d3')}const i=j??(zi+1)%N,f=F[i];busy=true;mk.style.display='none';const ready=need(f.id);
  await sweep(f,-1,()=>{SND.ambience(WORLDS[f.id].cache.amb);SND.chime();SND.music(f.id);saw(f.id)},async()=>{SND.quiet();W3.close();onfly(false);zi=i;names(i);rot=-i*STEP;target=null;const w=$('#wait');w.textContent=`正在走进${f.n}…`;w.classList.add('on');
-  try{await ready;await new Promise(r=>setTimeout(r,120));await hero();await W3.open(stage,WORLDS[f.id],{onzoom:v=>$('#z').value=v,mark:MARK[f.id],onmark,onfly});W3.view(eyeOn===3)}catch(e){console.error(e)}w.classList.remove('on')});
+  try{await ready;await new Promise(r=>setTimeout(r,120));await hero();await W3.open(stage,WORLDS[f.id],{onzoom:v=>$('#z').value=v,mark:MARK[f.id],onmark,onfly});W3.view(eyeOn===3)}catch(e){console.error(e);WD.classList.replace('d3','pic');$('#view').src=`img/w-${f.id}.webp`;$('#view').alt=f.n+'的世界';oops(e)}w.classList.remove('on')});
  busy=false}
 $('#nextw').onclick=()=>{$('#nextw').blur();hop()};
+const oops=e=>{const s=$('#soon'),net=e&&e.net;s.textContent=net?'网络断了一下，点这里再试一次':'3D 没有打开，点这里再试一次。还不行的话，请在浏览器设置里打开「图形加速」';s.style.pointerEvents='auto';s.style.cursor='pointer';s.onclick=()=>hop(zi)};
+// 显卡中途断开：等它恢复；等不到就重新打开这个世界
+addEventListener('w3lost',()=>{const w=$('#wait');w.textContent='画面断开了，正在恢复…';w.classList.add('on');clearTimeout(addEventListener.t);addEventListener.t=setTimeout(()=>{try{sessionStorage.setItem('yihua-back',F[zi].id)}catch(e){}location.reload()},6000)});
+addEventListener('w3back',()=>{clearTimeout(addEventListener.t);$('#wait').classList.remove('on')});
+// 没有用到显卡时，提醒一次
+addEventListener('w3soft',()=>{const w=document.createElement('button');w.className='pill';w.id='soft';w.innerHTML='这个浏览器没有用到显卡，会很卡。请在浏览器设置里搜「图形加速」，打开后重启浏览器　<b>知道了</b>';w.onclick=()=>w.remove();document.body.append(w)},{once:true});
 async function enter(i){
   busy=true;zi=i;const f=F[i],d3=D3[f.id];SND.start();
   WD.classList.toggle('d3',!!d3);WD.classList.toggle('pic',!d3);
@@ -331,7 +340,7 @@ async function enter(i){
   const s=sweep(f,-1,()=>{WD.classList.add('on');if(d3&&!bad){SND.ambience(WORLDS[f.id].cache.amb);SND.chime()}SND.music(f.id);saw(f.id)},async()=>{
     const w=$('#wait');w.textContent=`正在走进${f.n}…`;const tm=setTimeout(()=>w.classList.add('on'),60);
     try{await ready;if(d3){await new Promise(r=>setTimeout(r,120));await hero();await W3.open(stage,WORLDS[f.id],{onzoom:v=>$('#z').value=v,mark:MARK[f.id],onmark,onfly});W3.view(eyeOn===3)}}
-    catch(e){console.error(e);bad=true;WD.classList.replace('d3','pic');$('#view').src=`img/w-${f.id}.webp`;$('#soon').textContent='这台电脑的浏览器打不开 3D，请用新版 Chrome 试试'}
+    catch(e){console.error(e);bad=true;WD.classList.replace('d3','pic');$('#view').src=`img/w-${f.id}.webp`;oops(e)}
     clearTimeout(tm);w.classList.remove('on')});
   await z;await s;$('#how').classList.remove('gone');busy=false;clearTimeout(warm);if(d3&&!bad)warm=setTimeout(closet,2500);
 }
@@ -353,7 +362,7 @@ $('#z').oninput=e=>W3.PH.dist=+e.target.value;
 $('#side').onclick=e=>{const b=e.target.closest('button');if(!b||b.id)return;const k=b.dataset.face?'face':'who';if(k==='face')W3.face(b.dataset.face);else W3.PH.who=b.dataset.who;press(k,b.dataset[k]);if(k==='who'&&wd){wd.boy=b.dataset.who==='boy';redress()}};
 let pic=null;const frame=new Image();
 $('#shut').onclick=async()=>{
-  if(frame.alt!==F[zi].id){frame.alt=F[zi].id;frame.src=PIC['frame_'+F[zi].id];await frame.decode()}
+  await get('data');if(frame.alt!==F[zi].id){frame.alt=F[zi].id;frame.src=PIC['frame_'+F[zi].id];await frame.decode()}
   SND.shutter();$('#flash').animate([{opacity:.95},{opacity:0}],{duration:420});
   const c=W3.shoot(frame),g=c.getContext('2d'),d=new Date();g.fillStyle='#fcf8f1';g.fillRect(1670,1112,140,36);
   g.fillStyle='#8a7598';g.font='500 21px "Noto Serif SC",SimSun,serif';g.textAlign='right';g.textBaseline='middle';g.fillText(`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`,1803,1130);

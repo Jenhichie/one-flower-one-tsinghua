@@ -39,7 +39,10 @@ WORLDS.smqh={async build(T){
  const mMar=M({map:tMarble,roughness:.38}),mPave=M({map:tPave,roughness:.3}),mCarve=M({map:tCarve,roughness:.45}),mRed=M({color:'#c55c6e',roughness:.36,emissive:'#5a1c30',emissiveIntensity:.3}),mPaint=M({map:tPaint,roughness:.55,emissive:'#fff',emissiveMap:tPaint,emissiveIntensity:.14}),mTile=M({color:'#6ba6ae',roughness:.34,side:T.DoubleSide}),mTile2=M({color:'#5a96a4',roughness:.36}),mEave=M({color:'#b9606e',roughness:.7,side:T.DoubleSide,emissive:'#5a2234',emissiveIntensity:.3}),mGold=M({color:'#f2cf8e',roughness:.3,metalness:.35});
  const add=(g,m,x=0,y=0,z=0,sh=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;scene.add(o);return o};
  const box=(w,h,d,m,x,y,z,uv)=>{const g=new T.BoxGeometry(w,h,d);if(uv){const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Y=p.getY(i)+y,Z=p.getZ(i)+z,ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i));u.setXY(i,(ax>.5?Z:X)/uv,(ay>.5?Z:Y)/uv)}}return add(g,m,x,y,z)};
- const inst=(g,m,list,cast=false)=>{const o=new T.InstancedMesh(g,m,list.length),d=new T.Object3D();list.forEach((l,i)=>{d.position.copy(l.p);if(l.q)d.quaternion.copy(l.q);else d.rotation.set(l.rx||0,l.ry||0,l.rz||0);if(l.s&&l.s.isVector3)d.scale.copy(l.s);else d.scale.setScalar(l.s||1);d.updateMatrix();o.setMatrixAt(i,d.matrix);if(l.c)o.setColorAt(i,l.c)});o.castShadow=cast;o.receiveShadow=true;o.frustumCulled=false;scene.add(o);return o};
+ const inst1=(g,m,list,cast=false)=>{const o=new T.InstancedMesh(g,m,list.length),d=new T.Object3D();list.forEach((l,i)=>{d.position.copy(l.p);if(l.q)d.quaternion.copy(l.q);else d.rotation.set(l.rx||0,l.ry||0,l.rz||0);if(l.s&&l.s.isVector3)d.scale.copy(l.s);else d.scale.setScalar(l.s||1);d.updateMatrix();o.setMatrixAt(i,d.matrix);if(l.c)o.setColorAt(i,l.c)});o.castShadow=cast;o.receiveShadow=true;o.frustumCulled=false;scene.add(o);return o};
+ // 很多的小东西按 14 米一格分开：看不到的格子不画；lo 是慢电脑用的简单版
+ const far=[],inst=(g,m,list,cast=false,lo=null,dist=0)=>{if(list.length<4000)return inst1(g,m,list,cast);const G={};for(const l of list){const k=Math.floor(l.p.x/14)+'_'+Math.floor(l.p.z/14);(G[k]=G[k]||[]).push(l)}
+  for(const k in G){const o=inst1(g,m,G[k],cast);o.frustumCulled=true;o.computeBoundingSphere();o.boundingSphere.radius+=.6;far.push({o,g,lo:lo||g,dist})}};
  // ---------- 地形分区 ----------
  const eI=(x,z)=>Math.hypot(x/27.5,z/18.5),eO=(x,z)=>Math.hypot(x/33.5,z/25);
  const PAV=[{x:-30,z:-21.5,y:1.4},{x:33,z:-16.5,y:1.4}].map(p=>{const l=Math.hypot(p.x,p.z);return{...p,dx:-p.x/l,dz:-p.z/l}});
@@ -161,7 +164,7 @@ WORLDS.smqh={async build(T){
  {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.028,-.07,.055,0,-.23,.135,0,0,0,0,-.23,.135,-.028,-.07,.055],3));g.setAttribute('normal',new T.Float32BufferAttribute(Array(6).fill([0,.6,.8]).flat(),3));
   inst(g,sway(new T.MeshStandardMaterial({color:'#fff',side:T.DoubleSide,roughness:.55,emissive:'#6a6660',emissiveIntensity:.5}),'float lw=clamp((7.5-ip.y)*.16,0.,1.);transformed+=(vec4(sin(uT*.9+ph+ip.y*.35),0.,cos(uT*.7+ph*1.3+ip.y*.3),0.)*instanceMatrix).xyz*lw*.16;'),wl)}
  const fm=sway(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.6,emissive:'#7c5470',emissiveIntensity:.38}),'transformed.y+=sin(uT*1.4+ph*3.)*.05;');
- {const near=f=>eO(f.p.x,f.p.z)<1.3||(Math.abs(f.p.x)<24&&f.p.z<-22&&f.p.z>-31);inst(petal5(1),fm,flowers.filter(near));inst(petal5(0),fm,flowers.filter(f=>!near(f)))}{const g=new T.SphereGeometry(.13,5,4);g.scale(1,.7,1);inst(g,M({color:'#ffe7b8',emissive:'#ffcf9a',emissiveIntensity:.5}),flowers.filter((_,i)=>i%2===0).map(f=>({p:f.p.clone().add(up.clone().applyQuaternion(f.q).multiplyScalar(f.s*.1)),q:f.q,s:f.s})))}
+ {const near=f=>eO(f.p.x,f.p.z)<1.3||(Math.abs(f.p.x)<24&&f.p.z<-22&&f.p.z>-31);inst(petal5(1),fm,flowers.filter(near));inst(petal5(0),fm,flowers.filter(f=>!near(f)))}{const g=new T.SphereGeometry(.13,5,4);g.scale(1,.7,1);const lo=new T.ConeGeometry(.13,.12,5,1,true);lo.translate(0,.03,0);inst(g,M({color:'#ffe7b8',emissive:'#ffcf9a',emissiveIntensity:.5}),flowers.filter((_,i)=>i%2===0).map(f=>({p:f.p.clone().add(up.clone().applyQuaternion(f.q).multiplyScalar(f.s*.1)),q:f.q,s:f.s})),false,lo,26)}
  {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,-.7,.42,.1,0,0,.16,.75,0,0,-.7,0,.16,.75,-.42,.1,0],3));g.setAttribute('normal',new T.Float32BufferAttribute(Array(6).fill([0,1,0]).flat(),3));inst(g,M({side:T.DoubleSide,roughness:.8,emissive:'#6f8a78',emissiveIntensity:.4}),leaves)}
  {const g=new T.IcosahedronGeometry(1,3),p=g.attributes.position,q=V();for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i);const n=1+.07*Math.sin(q.x*7)*Math.cos(q.y*6+q.z*5);p.setXYZ(i,q.x*n,q.y*n,q.z*n)}g.computeVertexNormals();smooth(g);inst(g,BLOSSOM(M({roughness:1}),2.7),puffs,true)}
  add(T.mergeGeometries(trunks),M({color:'#c4a3ad',roughness:.9}));
@@ -190,6 +193,7 @@ WORLDS.smqh={async build(T){
  // ---------- 每一帧 ----------
  let next=0,bird=4;const E=new T.Vector3();
  function tick(dt,t,S,cam){
+  for(const f of far){const q=W3.q>1;f.o.geometry=q?f.lo:f.g;f.o.visible=!(q&&f.dist)||f.o.boundingSphere.center.distanceTo(cam.position)<f.dist+f.o.boundingSphere.radius}
   U.t.value=t;water.material.uniforms.t.value=t;sky.position.set(cam.position.x,0,cam.position.z);
   for(const r of rip)r.z+=dt;const e=eI(S.x,S.z);next-=dt;
   if(e<1.2&&next<0&&!S.photo){const mv=Math.hypot(S.vx,S.vz);next=mv>.5?.55:2.4;rip[rk].set(S.x/e*.93+R(-.4,.4),S.z/e*.93+R(-.4,.4),0);rk=(rk+1)%6}
@@ -200,5 +204,6 @@ WORLDS.smqh={async build(T){
   const dx=-43-S.x,dz=-1-S.z,d=Math.hypot(dx,dz),rx=Math.cos(S.yaw)*dx-Math.sin(S.yaw)*dz;SND.place(1/(1+Math.pow(d/13,1.7)),clamp(rx/(d+.1),-1,1),t);
   bird-=dt;if(bird<0){bird=R(5,12);SND.bird()}
  }
- return{scene,height,amb:'garden',foot:()=>'stone',spawn:[0,25,0,.06],tick,near:(x,z)=>{const e=eI(x,z);return e<1.1&&Math.abs(x)<9&&z>0},stats:()=>({flowers:flowers.length,wl:wl.length,puffs:puffs.length})}
+ {const ob=water.onBeforeRender;water.onBeforeRender=function(...a){const h=W3.q>1?far.filter(f=>f.dist&&f.o.visible):[];h.forEach(f=>f.o.visible=false);ob.apply(this,a);h.forEach(f=>f.o.visible=true)}}
+ return{scene,height,mirrors:[water],amb:'garden',foot:()=>'stone',spawn:[0,25,0,.06],tick,near:(x,z)=>{const e=eI(x,z);return e<1.1&&Math.abs(x)<9&&z>0},stats:()=>({flowers:flowers.length,wl:wl.length,puffs:puffs.length})}
 }};

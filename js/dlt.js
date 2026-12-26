@@ -10,7 +10,7 @@ WORLDS.dlt={need:['dlt-animals','dlt-hall'],async build(T){
  // 头顶：从水底往上看到的水面，细碎的蓝、白、粉、金
  const CEIL=`vec3 ceil_(vec3 n,float t,vec3 c){float r=length(n.xz)+1e-4;float e=log(1.+r/max(n.y,.012));vec2 q=n.xz/r*e*3.4;q*=vec2(.55,1.5);q+=vec2(ns(q*2.2+t*.10),ns(q*2.2-t*.08+9.))*.16;float up=smoothstep(.05,.34,n.y);
    float a=rg(q*3.6+t*.04,.12),b=rg(q*9.5-t*.07,.17),d=ns(q*2.2+4.);float pk=smoothstep(.42,.62,ns(q*.75+vec2(11.,t*.02)));float patch_=smoothstep(.30,.62,ns(q*.62+20.));
-   c=mix(c,vec3(.0,.17,.60),up*smoothstep(.62,.36,d)*.55);c+=mix(vec3(.0,.42,.85),vec3(.66,.20,.80),pk)*pow(a,2.)*up*.42*patch_;c+=mix(vec3(.25,.80,1.),vec3(1.,.52,.42),pk)*pow(a,3.)*pow(b,1.5)*up*1.7*patch_;c+=mix(vec3(.1,.5,.9),vec3(.75,.35,.95),pk)*pow(b,3.)*up*.14;return c;}`;
+   c=mix(c,vec3(.0,.17,.60),up*(1.-smoothstep(.36,.62,d))*.55);c+=mix(vec3(.0,.42,.85),vec3(.66,.20,.80),pk)*pow(a,2.)*up*.42*patch_;c+=mix(vec3(.25,.80,1.),vec3(1.,.52,.42),pk)*pow(a,3.)*pow(b,1.5)*up*1.7*patch_;c+=mix(vec3(.1,.5,.9),vec3(.75,.35,.95),pk)*pow(b,3.)*up*.14;return c;}`;
  const sky=K.sky({hor:'#38b0f2',mid:'#0f97ec',top:'#0a6fd4',k1:.10,k2:.7,sun:[.45,.8,-.35],glow:'#3fc4ff',frag:`{c=ceil_(n,t,c);c+=vec3(1.,.70,.86)*exp(-abs(n.y-.002)*150.)*.75;c+=vec3(.35,.28,.55)*exp(-abs(n.y)*22.)*.35;}`});
  sky.material.fragmentShader=sky.material.fragmentShader.replace('varying vec3 d;uniform float t;','varying vec3 d;uniform float t;'+NZ+CEIL);
  scene.fog=new T.Fog('#2f9fe8',70,420);K.env([[0,'#c9f2ff'],[.2,'#62c0ee'],[.45,'#4f86e0'],[.52,'#f0b6d8'],[.6,'#4a6cd0'],[1,'#6a44c0']],.5);

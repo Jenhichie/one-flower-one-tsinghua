@@ -26,11 +26,11 @@ WORLDS.bg={need:['hallkit','bg-hall'],async build(T){
   #if KIND==4
   {vec3 Rr=reflect(-E,N);float a=f3(vec3(uv*.55,2.)),b=f3(vec3(uv*vec2(1.3,.6)+5.,t*.05));col=mix(vec3(.05,.20,.38),vec3(.22,.60,.86),smoothstep(.30,.68,a));col+=vec3(.42,.80,.95)*pow(b,3.)*1.05;
    float w=web(uv*1.05+ns(uv*.7)*.6);col+=vec3(.55,.90,1.)*(1.-smoothstep(.0,.045,w))*.50*smoothstep(.35,.6,ns(uv*.4+3.));
-   vec2 g=uv*3.2,i=floor(g);float h=h21(i);vec2 q=fract(g)-.5-(vec2(h21(i+3.),h21(i+7.))-.5)*.6;float s=smoothstep(.10,.0,length(q))*step(.80,h);col+=mix(vec3(1.,.82,.5),vec3(.7,.95,1.),step(.9,h))*s*(.6+.4*sin(t*1.5+h*60.))*1.3;
+   vec2 g=uv*3.2,i=floor(g);float h=h21(i);vec2 q=fract(g)-.5-(vec2(h21(i+3.),h21(i+7.))-.5)*.6;float s=(1.-smoothstep(.0,.10,length(q)))*step(.80,h);col+=mix(vec3(1.,.82,.5),vec3(.7,.95,1.),step(.9,h))*s*(.6+.4*sin(t*1.5+h*60.))*1.3;
    col+=vec3(.40,.55,.85)*pow(1.-nv,3.)*.4;col*=.95+.35*ao;}
   #endif
   #if KIND<=1
-  {vec2 g=uv*2.1,i=floor(g);float h=h21(i+31.);vec2 q=fract(g)-.5-(vec2(h21(i+5.),h21(i+9.))-.5)*.7;float s=smoothstep(.075,.0,length(q))*step(.86,h);col+=mix(vec3(1.,.72,.45),vec3(.55,.85,1.),step(.93,h))*s*(.55+.45*sin(t*1.2+h*90.))*.75;
+  {vec2 g=uv*2.1,i=floor(g);float h=h21(i+31.);vec2 q=fract(g)-.5-(vec2(h21(i+5.),h21(i+9.))-.5)*.7;float s=(1.-smoothstep(.0,.075,length(q)))*step(.86,h);col+=mix(vec3(1.,.72,.45),vec3(.55,.85,1.),step(.93,h))*s*(.55+.45*sin(t*1.2+h*90.))*.75;
    vec2 u=mat2(.8,.6,-.6,.8)*uv*vec2(.5,.8);col+=vec3(.42,.68,.95)*pow(rg(u*.42+t*.01,.018),2.)*.32*smoothstep(.42,.62,f3(p*.2+8.));}
   #endif
   col+=c*em;float D=length(cameraPosition-p);col=mix(col,vec3(.085,.125,.27),smoothstep(12.,95.,D)*.45);`;
