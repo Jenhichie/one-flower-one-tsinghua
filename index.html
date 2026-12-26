@@ -201,7 +201,7 @@ function begin(){
   (function g(n){k=Math.min(1,k+Math.max(0,Math.min(calm?99:34,n-l))/ms);l=n;grow=1-Math.pow(1-k,3);
     if(intro)rot=r0*Math.pow(1-k,3);                  // 轻轻转半步，正好停在第一朵：水木清华
     if(k<1)return requestAnimationFrame(g);
-    intro=false;setTimeout(lib,1200)})(l);            // 开场放完再加载 3D 程序，不抢它的流畅
+    intro=false;setTimeout(()=>lib().then(prefetch),900)})(l);            // 开场放完再加载 3D 程序，不抢它的流畅
 }
 // 七朵花的图先准备好再绽开，最多多等 3 秒
 // 浏览器规定：没点过网页不准出声。能直接出声就自己开场；不能就请人点一下，一点音乐就响、花就开
@@ -264,10 +264,13 @@ async function sweep(f,dir,mid,hold){
   s.style.visibility='hidden';b.innerHTML='';
 }
 // 3D 世界的程序只在需要时加载
-const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.body.append(s)});
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.async=false;s.src=src;s.onload=ok;s.onerror=no;document.body.append(s)});
 const once={},get=s=>once[s]||(once[s]=load(`js/${s}.js`));
-const lib=async()=>{for(const s of['three-lib','data','engine','kit','look'])await get(s)};
-const need=async id=>{await lib();await get(id);for(const s of WORLDS[id].need||[])await get(s)};   // 每个世界的文件点到才下载
+const lib=()=>Promise.all(['three-lib','data','engine','kit','look'].map(get));
+const need=async id=>{await lib();await get(id);await Promise.all((WORLDS[id].need||[]).map(get))};   // 每个世界的文件点到才下载
+// 悄悄提前下载：先衣柜，再按顺序下载七个世界；一次两个，不抢正在用的
+const FILES=['wardrobe-pics','wardrobe','char3d','smqh','qrp','exm','exm-hall','hallkit','flora','bg','bg-hall','qhxt','qhxt-hall','dlt','dlt-hall','dlt-animals','xqh'];let ahead=false;
+const prefetch=()=>{if(ahead||location.protocol==='file:')return;ahead=true;const q=FILES.slice(),run=async()=>{while(q.length){const s=q.shift();if(!once[s])await fetch(`js/${s}.js`,{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{})}};run();run()};
 const WD=$('#world'),stage=$('#stage'),D3={smqh:1,qrp:1,exm:1,bg:1,qhxt:1,dlt:1,xqh:1};
 // 地标简介：文字和照片来自 5 号的「宋体雾玻璃」
 const HIST={
@@ -298,7 +301,7 @@ mk.onclick=$('#hbtn').onclick=()=>hist(true);$('#hx').onclick=()=>hist(false);$(
 // 换装：第一次用到时才下载衣柜
 let wd=null;const closet=async()=>{if(!wd){await get('wardrobe-pics');await get('wardrobe');await get('char3d');wd=await WARDROBE;W3.PH.who=wd.boy?'boy':'girl';press('who',W3.PH.who);await redress()}return wd};
 let suit='',making=Promise.resolve();const redress=()=>making=making.then(async()=>{const k=JSON.stringify([wd.boy,wd.worn]);if(k===suit)return;suit=k;W3.char(CHAR3D.build(await wd.layers(wd.boy)))}).catch(e=>console.error(e));      // 按现在的穿搭做一个 3D 小人
-const hero=async()=>{if(eyeOn===3)await Promise.race([closet().then(()=>making).catch(e=>console.error(e)),new Promise(r=>setTimeout(r,9000))])};
+const hero=async()=>{if(eyeOn===3)await Promise.race([closet().then(()=>making).catch(e=>console.error(e)),new Promise(r=>setTimeout(r,2500))])};
 async function dress(){const w=$('#wait');w.textContent='正在打开衣柜…';const tm=setTimeout(()=>w.classList.add('on'),150);W3.pause=true;
  try{const c=await closet();SND.chime();c.open(async()=>{W3.pause=false;W3.PH.who=c.boy?'boy':'girl';press('who',W3.PH.who);await redress()})}catch(e){console.error(e);W3.pause=false}
  clearTimeout(tm);w.classList.remove('on');document.activeElement.blur()}

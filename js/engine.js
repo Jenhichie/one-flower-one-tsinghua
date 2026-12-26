@@ -10,9 +10,9 @@ window.W3=(()=>{
  // 画面感：角落的柔和阴影 + 远近虚实 + 按原图校准的颜色
  let grade;
  function mkGrade(){
-  const m=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},tZ:{value:null},px:{value:new T.Vector2()},pr:{value:new T.Vector2()},M:{value:new T.Matrix3()},b:{value:new T.Vector3()},k:{value:0},iA:{value:new T.Matrix4()},ac:{value:0},ao:{value:.8},vig:{value:.2},dof:{value:1},foc:{value:0},dr:{value:0},gw:{value:0},hz:{value:new T.Vector4(0,0,0,0)},hc:{value:new T.Vector3()},hs:{value:new T.Vector3()},pm:{value:new T.Vector3()},pc:{value:1},gr:{value:1}},
+  const m=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},tZ:{value:null},px:{value:new T.Vector2()},pr:{value:new T.Vector2()},M:{value:new T.Matrix3()},b:{value:new T.Vector3()},k:{value:0},iA:{value:new T.Matrix4()},ac:{value:0},ao:{value:.8},vig:{value:.2},dof:{value:1},foc:{value:0},dr:{value:0},gw:{value:0},hz:{value:new T.Vector4(0,0,0,0)},hc:{value:new T.Vector3()},hs:{value:new T.Vector3()},pm:{value:new T.Vector3()},pc:{value:1},gr:{value:1},qn:{value:12}},
    vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-   fragmentShader:`varying vec2 u;uniform sampler2D tD;uniform highp sampler2D tZ;uniform vec2 px,pr;uniform mat3 M;uniform vec3 b;uniform float k,ao,vig,dof,foc,ac,dr,gw,pc,gr;uniform vec4 hz;uniform vec3 hc,hs,pm;uniform mat4 iA;
+   fragmentShader:`varying vec2 u;uniform sampler2D tD;uniform highp sampler2D tZ;uniform vec2 px,pr;uniform mat3 M;uniform vec3 b;uniform float k,ao,vig,dof,foc,ac,dr,gw,pc,gr;uniform vec4 hz;uniform vec3 hc,hs,pm;uniform mat4 iA;uniform int qn;
    float Z(vec2 q){float d=texture2D(tZ,q).x*2.-1.;return 2.*.08*700./(700.08-d*(699.92));}
    float h(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -22,7 +22,7 @@ window.W3=(()=>{
    vec3 fx(vec3 c,vec2 q){float m=max(c.r,max(c.g,c.b));if(!(m>.012)){vec3 a=G(q+vec2(3.,0.)*px),b=G(q-vec2(3.,0.)*px),d=G(q+vec2(0.,3.)*px),e=G(q-vec2(0.,3.)*px);vec3 x=max(max(a,b),max(d,e));vec3 y=min(max(a,b),max(d,e));if(y.r+y.g+y.b>.15)return y;}return c;}
    void main(){float z=Z(u);if(dr>.001){float s=pr.y/720.;vec2 pp=gl_FragCoord.xy/s;vec2 w=(vec2(vn(pp*.11),vn(pp*.11+40.))-.5)*.9*s*px;vec2 v0=u+w;float a0=h(gl_FragCoord.xy)*6.283;
      float nb=0.;for(int i=0;i<6;i++){float a=float(i)*1.047;float zz=Z(u+vec2(cos(a),sin(a))*9.*s*px);nb=max(nb,smoothstep(3.6,1.3,zz));}nb=max(nb,smoothstep(3.6,1.3,z))*(1.-foc)*dof;
-     float rad=(.75+.60*gr+nb*11.+smoothstep(26.,120.,z)*1.6)*s;vec3 c=vec3(0.);float n=0.;int N=nb>.05?22:12;for(int i=0;i<22;i++){if(i>=N)break;float f=(float(i)+.5)/float(N),a=a0*step(.05,nb)+float(i)*2.39996;vec2 q=v0+vec2(cos(a),sin(a))*sqrt(f)*rad*px;vec3 sm=G(q);if(sm.r+sm.g+sm.b>.05){c+=sm;n+=1.;}}c/=max(n,1.);
+     float rad=(.75+.60*gr+nb*11.+smoothstep(26.,120.,z)*1.6)*s;vec3 c=vec3(0.);float n=0.;int N=nb>.05?(qn<8?12:22):(qn<8?7:12);for(int i=0;i<22;i++){if(i>=N)break;float f=(float(i)+.5)/float(N),a=a0*step(.05,nb)+float(i)*2.39996;vec2 q=v0+vec2(cos(a),sin(a))*sqrt(f)*rad*px;vec3 sm=G(q);if(sm.r+sm.g+sm.b>.05){c+=sm;n+=1.;}}c/=max(n,1.);
      c=pow(pow(max(c,0.),vec3(2.2))/(1.+gw),vec3(1./2.2));                    // 大范围柔光（bloom 阈值为 0）除回来
      float m=1.-exp(-max(0.,z-hz.x)/hz.y);float side=smoothstep(.10,.62,abs(u.x-.5));vec3 H=mix(hc,hs,side);c=mix(c,H,m*hz.z*step(z,600.));
      c=pm+(c-pm)*pc;{float l0=dot(c,vec3(.3,.59,.11));c=mix(vec3(l0),c,1.16);}
@@ -30,7 +30,7 @@ window.W3=(()=>{
      gl_FragColor=vec4(c+(h(gl_FragCoord.yx+7.)-.5)/255.,1.);return;}float a0=h(gl_FragCoord.xy)*6.283;vec3 c=fx(texture2D(tD,u).rgb,u);
     float co=(smoothstep(55.,190.,z)*1.5+smoothstep(1.6,.5,z)*4.*(1.-foc))*dof;
     float occ=0.,w=0.;float R=clamp(pr.y*.55/z,3.,90.);
-    if(z<90.){for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=a0+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*R*sqrt(f)*px;float dz=z-Z(u+o),dn=z-Z(u-o);float s=dz+dn;float e=.012*z+.02;occ+=smoothstep(e,e+.30,s)*smoothstep(2.2,.6,max(dz,dn));w+=1.;}occ/=w;}
+    if(z<90.&&qn>0){for(int i=0;i<12;i++){if(i>=qn)break;float f=(float(i)+.5)/float(qn),a=a0+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*R*sqrt(f)*px;float dz=z-Z(u+o),dn=z-Z(u-o);float s=dz+dn;float e=.012*z+.02;occ+=smoothstep(e,e+.30,s)*smoothstep(2.2,.6,max(dz,dn));w+=1.;}occ/=w;}
     if(co>.25){vec3 s=c;float n=1.;for(int i=0;i<10;i++){float f=(float(i)+.5)/10.,a=a0+float(i)*2.39996;vec2 q=u+vec2(cos(a),sin(a))*sqrt(f)*co*px;float zz=Z(q);float g=z>30.?step(30.,zz):1.;s+=texture2D(tD,q).rgb*g;n+=g;}c=s/n;}
     float l=dot(c,vec3(.3,.59,.11));vec3 sh=mix(vec3(1.),c*.55+.10,1.);
     {float k0=clamp(occ*ao,0.,1.)*(1.-smoothstep(.8,1.05,l))*(1.-smoothstep(50.,90.,z));vec3 t=c/max(max(c.r,max(c.g,c.b)),.001);c*=mix(vec3(1.),t*t*vec3(.42,.36,.46),k0);}
@@ -44,10 +44,13 @@ window.W3=(()=>{
  function setGrade(w){const g=window.LOOK&&LOOK[w.id]||w.look,q=grade.m.uniforms;q.k.value=g?g.k:0;if(g){q.M.value.set(...g.M);q.b.value.set(...g.b)}q.ao.value=g&&g.ao!==undefined?g.ao:.75;q.vig.value=g&&g.vig!==undefined?g.vig:.18;const D=w.dream;q.dr.value=D?1:0;if(D){q.gw.value=D.gw;q.hz.value.set(...D.hz,0);q.hc.value.set(...D.hc);q.hs.value.set(...D.hs);q.pm.value.set(...D.pm);q.pc.value=D.pc;q.gr.value=D.gr===undefined?1:D.gr}}
  function init(el){
   host=el;ren=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+  {const gl=ren.getContext(),ss=gl.shaderSource;gl.shaderSource=function(o,c){return ss.call(gl,o,c.replace(/^#version 300 es\n/,'$&#define pow(a,b) pow(max(a,1e-6),b)\n'))}}   // 有些 Windows 显卡算 pow(极小的负数) 会得到坏颜色（黑纹），先兜底
+  ren.debug.checkShaderErrors=/[?&]dbg/.test(location.search);
   ren.outputColorSpace=T.SRGBColorSpace;ren.toneMapping=T.NoToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
   el.prepend(ren.domElement);cam=new T.PerspectiveCamera(58,1,.08,700);cam.rotation.order='YXZ';
   const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4});comp=new T.EffectComposer(ren,rt);comp.renderTarget2.depthTexture=new T.DepthTexture(4,4);
   rp=new T.RenderPass(new T.Scene(),cam);bloom=new T.UnrealBloomPass(new T.Vector2(4,4),.3,.8,.88);{const m=bloom.materialHighPassFilter;m.fragmentShader=m.fragmentShader.replace(/vec4 texel = texture2D\( tDiffuse, vUv \);/,'vec4 texel = min(max(texture2D( tDiffuse, vUv ),vec4(0.)),vec4(6.));');m.needsUpdate=true}
+  {const f=bloom.setSize.bind(bloom);bloom.qs=1;bloom.setSize=(a,b)=>f(Math.max(64,a*bloom.qs),Math.max(64,b*bloom.qs))}
   comp.addPass(rp);comp.addPass(bloom);comp.addPass(new T.OutputPass());grade=mkGrade();comp.addPass(grade);
   let d=null;
   el.addEventListener('pointerdown',e=>{if(!cur||e.target.closest('button,.panel,input')||e.button)return;d={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);el.classList.add('grab')});
@@ -62,14 +65,23 @@ window.W3=(()=>{
   addEventListener('resize',size);
  }
  let dpr=Math.min(devicePixelRatio||1,1.6);
- function size(){if(!ren)return;const w=innerWidth,h=innerHeight;ren.setPixelRatio(dpr);ren.setSize(w,h);comp.setPixelRatio(dpr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ // 画质分四档：0 原样；电脑吃力时先省看不出来的（倒影、抗锯齿、光晕），最后才降清晰度
+ let Q=0,Qmax=0,sc=1,since=0,sumT=0,nT=0;const QS={};
+ const guess=()=>{try{const gl=ren.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),n=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'';if(/SwiftShader|Basic Render|llvmpipe/i.test(n))return 3;if(/Apple/i.test(n))return 0;return /Intel|UHD|Iris|Radeon(\(TM\))? (Vega|Graphics)|Mali|Adreno/i.test(n)?2:0}catch(e){return 0}};
+ function setQ(q){Q=q;Qmax=Math.max(Qmax,q);if(cur)QS[cur.id]=q;const sm=[4,2,0,0][q];for(const t of[comp.renderTarget1,comp.renderTarget2])if(t.samples!==sm){t.samples=sm;t.dispose()}
+  grade.m.uniforms.qn.value=[12,12,6,0][q];grade.m.uniforms.dof.value=q<2?1:0;bloom.qs=[1,.6,.5,.4][q];
+  for(const m of(cur&&cur.mirrors)||[]){const t=m.getRenderTarget();m.w0=m.w0||[t.width,t.height,t.samples];const k=[1,.75,.55,.4][q],n=q?0:m.w0[2];if(t.samples!==n){t.samples=n;t.dispose()}t.setSize(Math.round(m.w0[0]*k),Math.round(m.w0[1]*k));m.qs=[1,1,2,3][q];m.qc=0}
+  size();since=performance.now();sumT=nT=0}
+ // 每一秒左右看一次流不流畅
+ function pace(ms,now){if(document.hidden||ms>400||now-since<900){return}sumT+=ms;nT++;if(sumT<1100||nT<8)return;const a=sumT/nT;sumT=nT=0;if(a<=30)return;if(Q<3)setQ(Math.min(3,Q+(a>65?2:1)));else if(a>42&&sc>.5){sc=Math.max(.5,sc*.8);setQ(3)}}
+ function size(){if(!ren)return;const w=innerWidth,h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.6,Math.sqrt([1e9,2.2e6,1.5e6,.95e6][Q]*sc/(w*h)));ren.setPixelRatio(dpr);ren.setSize(w,h);comp.setPixelRatio(dpr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
  // 离开后换到别的世界时，释放上一个世界的显存
  let held=null;const free3=s=>{s.remove(actor,shadow);s.traverse(o=>{if(o.dispose&&!o.isScene)o.dispose();if(o.geometry)o.geometry.dispose();for(const m of[].concat(o.material||[])){for(const k in m)if(m[k]&&m[k].isTexture)m[k].dispose();m.dispose()}});ren.renderLists.dispose()};
  async function open(el,def,opt={}){
   if(!ren)init(el);if(held&&held!==def&&held.cache){free3(held.cache.scene);held.cache=null}held=def;const w=def.cache||(def.cache=await def.build(T));cur=w;const bl=w.bloom||[.3,.8,.88];bloom.strength=bl[0];bloom.radius=bl[1];bloom.threshold=bl[2];w.onzoom=opt.onzoom;ui=opt;w.mark=opt.mark;w.id=Object.keys(WORLDS).find(k=>WORLDS[k]===def);setGrade(w);if(!w.top)survey(w);
   Object.assign(S,{x:w.spawn[0],z:w.spawn[1],yaw:w.spawn[2]||0,pitch:w.spawn[3]||0,vx:0,vz:0,photo:false,fly:false,lift:null,land:null});S.y=w.height(S.x,S.z);turn=S.yaw+Math.PI;near3=-1;amp=air=0;PH.air=false;
   rp.scene=w.scene;if(!shadow)await makeActor();w.scene.add(actor,shadow);if(man)man.tint.value.set(w.tint||'#fbeff8');actor.visible=shadow.visible=false;
-  size();ren.shadowMap.needsUpdate=true;ren.compile(w.scene,cam);step(0,0);comp.render();last=performance.now();slow=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+  setQ(Math.max(QS[w.id]??0,guess(),Qmax-1));ren.shadowMap.needsUpdate=true;{const t0=ren.getRenderTarget();ren.setRenderTarget(comp.renderTarget1);const c=ren.compileAsync(w.scene,cam);ren.setRenderTarget(t0);await Promise.race([c,new Promise(r=>setTimeout(r,20000))])}step(0,0);comp.render();last=since=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
  function close(){cancelAnimationFrame(raf);cur=null;for(const k in key)key[k]=0}
  async function makeActor(){
   if(!actor)actor=new T.Group();                                     // 主角是真的 3D 小人，由 char3d.js 做好后放进来
@@ -155,9 +167,9 @@ window.W3=(()=>{
  function face(k){PH.face=k;PH.head=PH.yaw+{front:0,left:-Math.PI/2,right:Math.PI/2,back:Math.PI}[k]}
  const mv=new T.Vector3();
  function mark(){if(!ui.onmark||!cur.mark)return;const m=cur.mark;mv.set(m[0],m[1],m[2]);const d=mv.distanceTo(cam.position);mv.project(cam);ui.onmark((mv.x+1)/2*innerWidth,(1-mv.y)/2*innerHeight,!S.photo&&mv.z<1&&d<75,d)}
- let last=0,slow=0;
+ let last=0;
  function loop(n){raf=requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);const real=n-last;last=n;step(dt,n/1000);mark();comp.render();
-  slow=real>27?slow+1:Math.max(0,slow-.5);if(slow>50&&dpr>.75){dpr=Math.max(.75,dpr*.82);slow=0;size()}}   // 电脑较慢时自动降低清晰度，保证流畅
+  if(!W3.pause)pace(real,n)}
  function photo(on){
   PH.air=on&&S.fly;if(on&&S.fly){S.land=null;const d=3.4,cp=1;Object.assign(PH,{x:S.x-Math.sin(S.yaw)*d,z:S.z-Math.cos(S.yaw)*d,y:S.y+Math.max(-1.2,Math.min(.6,Math.sin(S.pitch)*d*.5)),dist:d,yaw:S.yaw,pitch:clamp(-S.pitch,-.6,.7),face:'front'})}   // 飞着拍：主角也飘在空中
   else if(on&&third){let d=3.3;const y=S.y+1;while(d>1.8&&!clear(S.x+Math.sin(S.yaw)*d,y,S.z+Math.cos(S.yaw)*d))d-=.2;Object.assign(PH,{x:S.x,z:S.z,y:S.y,dist:d,yaw:S.yaw,pitch:.05,face:'front'})}   // 第三视角：就在原地转过来看镜头
@@ -172,5 +184,5 @@ window.W3=(()=>{
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fcf8f1';g.fillRect(0,0,W,H);
   g.drawImage(s,(s.width-sw)/2,(s.height-sh)/2,sw,sh,x,y,w,h);g.drawImage(frame,0,0,W,H);return c}
  const still=(w,x,z,yaw,pitch,y)=>{cur=w;for(let i=0;i<3;i++)w.tick&&w.tick(.3,3+i*.3,S,cam);Object.assign(S,{x,z,yaw,pitch,vx:0,vz:0,photo:false,fly:y!==undefined,land:null,lift:null,vy:0});S.y=y??w.height(x,z)??0;step(0,performance.now()/1000);comp.render();return ren.domElement.toDataURL('image/jpeg',.88)};
- return{get ren(){return ren},open,close,still,sim:(n,k)=>{Object.assign(key,k);for(let i=0;i<n;i++)step(.016,i*.016);for(const q in key)key[q]=0},top:(x,z)=>cur.top(x,z),photo,shoot,fly,char,face,view,get third(){return third},PH,S,pause:false,get zone(){return cur&&cur.zone},render:()=>{step(.016,performance.now()/1000);comp.render()},get dpr(){return dpr}}
+ return{get ren(){return ren},open,close,still,sim:(n,k)=>{Object.assign(key,k);for(let i=0;i<n;i++)step(.016,i*.016);for(const q in key)key[q]=0},top:(x,z)=>cur.top(x,z),photo,shoot,fly,char,face,view,get third(){return third},PH,S,pause:false,get zone(){return cur&&cur.zone},render:()=>{step(.016,performance.now()/1000);comp.render()},get dpr(){return dpr},get q(){return Q},setQ}
 })();
