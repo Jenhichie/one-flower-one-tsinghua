@@ -65,6 +65,8 @@ WORLDS.qrp={async build(T){
  {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.012,0,0,.012,0,0,.05,1,.10,-.008,0,.012,.008,0,-.012,.05,1,.10],3));g.setAttribute('normal',new T.Float32BufferAttribute(Array(6).fill([0,1,0]).flat(),3));inst(g,new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1,transparent:true,opacity:.62,depthWrite:false,emissive:'#6a5048',emissiveIntensity:.4}),hairs)}
  K.glow(-10,15,-44,56,'#ffb98a',.36);K.glow(9,7,-26,34,'#ffc79a',.20);
  const dr=K.drift(new T.IcosahedronGeometry(.045,1),new T.MeshStandardMaterial({color:'#ffe4d6',emissive:'#c98a7a',emissiveIntensity:.5}),120,[24,10],1,[.10,.28]);let bird=4;
- const height=(x,z)=>Math.hypot(x,z)>35.5||K.hit(x,z)?null:hill(x,z);
+ const onW=(x,z)=>{const d=Math.abs(z-pathZ(x))/Math.hypot(1,Math.cos(x*.09+.6)*.189);return .21*(1-ss(.80,1.0,d))};   // 小路也比草地高一点
+ const onP=(x,z)=>{const r=Math.hypot(x-6,z+10),a=Math.atan2(z+10,x-6);return r>21.8&&r<26.7&&a>-.01&&a<1.05};   // 藤架下的地板比草地高
+ const height=(x,z)=>Math.hypot(x,z)>35.5||K.hit(x,z)?null:hill(x,z)+Math.max(onP(x,z)?.2:0,onW(x,z));
  return K.wrap({sky,height,amb:'wool',bloom:[.26,.85,.86],spawn:[-1.5,24,.02,.10],tint:'#ffeae2',foot:(x,z)=>Math.abs(z-pathZ(x))<1.05?'felt':'wool',step(dt,t,S,cam){dr(dt,t,S);SND.place(0,0,t);bird-=dt;if(bird<0){bird=R(5,11);SND.bird()}},cols:hairs.length})
 }};

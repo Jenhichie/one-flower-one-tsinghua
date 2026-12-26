@@ -47,9 +47,9 @@ WORLDS.smqh={async build(T){
  const blocks=[],cols=[];                               // 墙和柱子的碰撞
  const TY=3.2;
  function ground(x,z){
-  if(Math.abs(x)<4.75&&z<=-20.5&&z>=-28)return TY*clamp((-20.9-z)/6.7,0,1);
+  if(Math.abs(x)<4.75&&z<=-20.5&&z>=-28){const k=clamp((-20.9-z)/6.7,0,1);return k?Math.min(TY,TY*k+.13):0}
   if(Math.abs(x)<19.2&&z<-27.6&&z>-43)return TY;
-  for(const p of PAV){const X=x-p.x,Z=z-p.z,a=X*p.dx+Z*p.dz,b=X*p.dz-Z*p.dx;if(Math.hypot(X,Z)<4)return p.y;if(a>3&&a<8.2&&Math.abs(b)<1.35)return p.y*clamp((7.4-a)/3.4,0,1)}
+  for(const p of PAV){const X=x-p.x,Z=z-p.z,a=X*p.dx+Z*p.dz,b=X*p.dz-Z*p.dx;if(Math.hypot(X,Z)<4)return p.y;if(a>3&&a<8.2&&Math.abs(b)<1.35){const k=clamp((7.4-a)/3.4,0,1);return k?Math.min(p.y,p.y*k+.12):0}}
   if(eI(x,z)>1.022&&eO(x,z)<.985)return 0;
   if(Math.abs(x)<9.6&&z>18&&z<33.6&&eI(x,z)>1.022)return 0;
   return null}
